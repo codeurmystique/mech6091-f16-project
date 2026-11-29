@@ -2,6 +2,7 @@
 
 Both halves of the project must use these values. Change them only after both agree,
 and write the date of the change. "Proposed" = Ogechi's proposal for the Nov 15 meeting.
+Last updated: Nov 29, 2026 (put together with Claude).
 
 | # | Decision | Value | Status |
 |---|---|---|---|
@@ -11,14 +12,19 @@ and write the date of the change. "Proposed" = Ogechi's proposal for the Nov 15 
 | 4 | State order | The package's 12 states: x = [npos, epos, alt, phi, theta, psi, V, alpha, beta, p, q, r]. Controls: u = [thrust (lb), elevator (deg), aileron (deg), rudder (deg)] | Proposed |
 | 5 | Sign convention | +elevator (trailing edge down) gives nose down (checked: dq_dot/d_elevator < 0); +rudder gives nose left; +aileron gives roll left (negative p). Stick back = negative elevator | Proposed |
 | 6 | Test commands | Steps: 5 deg pitch, 100 m (330 ft) altitude, 10 m/s (33 ft/s) speed, 5 deg roll | Proposed |
-| 7 | Report assembler | | To decide |
+| 7 | Report assembler | Pooria compiles the report in Overleaf (LaTeX starter in report/) | Agreed (Nov 15 meeting) |
+| 8 | Planar model in 1a | Outline says "horizontal or lateral plane"; we read "horizontal" as longitudinal (the project description pairs "longitudinal/lateral"). We give both planar models, so either reading is covered. Stated in the report (Section 3.8) | Agreed (Nov 29) |
+| 9 | Pole notation in the report | Prof. Zhang's Lecture 7 letters: lambda = xi +- j eta; omega_0 = undamped natural frequency; zeta; period P = 2 pi / eta; T1/2 = 0.693/abs(xi). (MATLAB "Wn" = omega_0) | Agreed (Nov 29) |
+| 10 | Work split update | 1a: Ogechi wrote it, Pooria reviews and owns the lateral part. 2c: Ogechi did the trim choice and justification; Pooria does the aero force/moment part. Pooria compiles the report and takes more of the writing. Task Distribution doc updated | Agreed (Nov 29) |
 
 ## Model facts (from the package code, nlplant.c)
 
 | Item | Value |
 |---|---|
 | Mass m | 636.94 slug (W = 20,490 lb) |
-| Ix, Iy, Iz, Ixz | 9,496; 55,814; 63,100; 982 slug ft^2 |
+| Ix, Iy, Iz, Ixz | 9,496; 55,814; 63,100; 982 slug ft^2 (code calls them Jx, Jy, Jz, Jxz; full-size F-16 values from Nguyen et al. 1979 / Stevens & Lewis) |
+| Gamma = Ix*Iz - Ixz^2 | 598,233,276 slug^2 ft^4 (used to solve the roll and yaw equations together) |
+| Scale | The 16% wind-tunnel model supplied only non-dimensional coefficients; the code uses full-size S, b, cbar, mass and inertias, so the simulation is full scale |
 | S, b, cbar | 300 ft^2, 30 ft, 11.32 ft |
 | CG | x_cg = 0.30 cbar (aero data referenced to 0.35 cbar) |
 | Engine gyro term | Heng = 0 (not modelled) |
@@ -29,7 +35,7 @@ and write the date of the change. "Proposed" = Ogechi's proposal for the Nov 15 
 
 ## Trim values at 10,000 ft, 600 ft/s
 
-HIFI column confirmed in MATLAB R2026a with runF16Sim.m on Nov 15, 2026 (identical to an independent calculation from nlplant.c). LOFI column computed from nlplant.c only.
+Both columns confirmed in MATLAB R2026a with runF16Sim.m (HIFI Nov 15, rerun Nov 29; LOFI Nov 29).
 
 | Quantity | LOFI | HIFI | Unit |
 |---|---|---|---|
@@ -37,17 +43,23 @@ HIFI column confirmed in MATLAB R2026a with runF16Sim.m on Nov 15, 2026 (identic
 | Airspeed V | 600 | 600 | ft/s |
 | Mach | 0.557 | 0.557 | |
 | Dynamic pressure qbar | 316.403 | 316.403 | lb/ft^2 |
-| Angle of attack alpha = theta | 2.058 | 2.067 | deg |
-| Thrust | 2,335.8 | 2,331.901 | lb |
+| Angle of attack alpha = theta | 2.058 | 2.066 | deg |
+| Thrust | 2,335.757 | 2,331.901 | lb |
 | Elevator | -1.883 | -1.573 | deg |
 | Aileron | 0.000 | -0.083 | deg |
 | Rudder | 0.000 | 0.006 | deg |
 | Leading-edge flap | 0.000 | 2.333 | deg |
-| Trim cost (residual) | 1.952e-28 | 3.804e-06 | |
+| Trim cost (residual) | 1.120e-27 | 3.804e-06 | |
 
-## 30-second check run (HIFI, no input), Nov 15
+Lower cost does not mean more accurate: LOFI is a simpler model (no leading-edge flap, smaller tables), so the search balances it exactly. HIFI is closer to the real F-16 and stays our choice; LOFI is the cross-check. dLEF = leading-edge flap deflection, scheduled automatically: dLEF = 1.38*alpha(deg) - 9.05*qbar/ps + 1.45 = 2.333 deg at our trim.
 
-Speed stayed between 599.75 and 600.000 ft/s, altitude between 10,000 and 10,005 ft, angle of attack settled at 2.067 deg. Small start-up wiggles show the natural modes: Dutch roll period about 2 s (linear prediction 2.054 s), short period settled in about 3 s, phugoid speed-height swap. Slow sideways drift (bank 0.25 deg after 30 s) comes from the -0.083 deg leftover aileron. Figures: figures/step0_trim_check/.
+## Step 0: 30-second check run, no input (HIFI, rerun Nov 29)
+
+Largest change from trim in 30 s: V 0.256 ft/s, altitude 5.357 ft, alpha 0.040 deg, theta 0.069 deg, beta 0.009 deg, phi 0.248 deg, psi 0.807 deg, p 0.065 deg/s, q 0.132 deg/s, r 0.048 deg/s.
+
+The small wobbles come from the HIFI trim residual (3.804e-06), which acts as a tiny initial kick: Dutch roll (period about 2 s, linear prediction 2.053 s, several wobbles), short period (one overshoot, settled by about 4 s), start of the phugoid (speed lowest and altitude highest together near 18-20 s), slow spiral drift in bank and heading. Cross-check: LOFI (residual 1.120e-27) gives perfectly flat lines.
+
+Report figure: F16_step0_report_figure.m makes one 8-panel figure (two panels per mode: phugoid, short period, Dutch roll, spiral) and the table above, saved in figures/step0/.
 
 ## Files in the course package (course_model/)
 
@@ -71,6 +83,41 @@ Speed stayed between 599.75 and 600.000 ft/s, altitude between 10,000 and 10,005
 ## Fixes the 2003 code needs in today's MATLAB
 
 1. runF16Sim.m: replace the 3 "break;" with "return;" (break outside a loop is an error). Done in our local copy; the GitHub copy stays original.
-2. FindF16Dynamics.m: uses removed mu-Tools functions (sel, pck, spoles, rifd, mprintf) and has a typo line; to be rewritten.
+2. FindF16Dynamics.m: uses removed mu-Tools functions (sel, pck, spoles, rifd, mprintf) and has a typo line. Replaced by our F16_step2d_linearize.m (linear/).
 3. nlplant.mexw64 from 2011 works in R2026a; if it ever fails, install MinGW-w64 from Add-Ons and run "mex nlplant.c".
-4. The legends in graphF16.m always say LOFI/HIFI whatever model was run; the dotted line in the 3-D plot is the path's shadow.
+4. The legends in graphF16.m always say LOFI/HIFI whatever model was run; the dotted line in the 3-D plot is the path's shadow (drawn 2,000 ft below the lowest altitude to show the ground track). graphF16 draws both models automatically when both .txt files are in the folder.
+5. Simulink 5.0 warning ("last saved using Simulink 5.0") on F16Block.mdl and F16_Actuator_Library.mdl: harmless. The trim does not use Simulink, the 30-s run behaves as predicted, and the 2d script calls nlplant directly. For 3f: Save As .slx in our own folder (sim/) and check results match.
+6. Answer "n" to "Continue trim routine iterations?" once the cost stops changing.
+
+## Status of the steps (Nov 29)
+
+| Step | Owner | Status |
+|---|---|---|
+| 0 Run course model, trim | Ogechi | Done: HIFI trim, LOFI cross-check, report figure and table |
+| 1a Equations of motion | Ogechi; Pooria reviews | Draft done by Ogechi; full derivation now in the report (Section 3); Pooria reviews and owns the lateral part |
+| 1b Own Simulink 6-DOF block | Ogechi | Not started |
+| 2c Aero forces, trim choice | Pooria (forces), Ogechi (trim) | Trim done (Step 0); force/moment build-up written in the report (Section 5) |
+| 2d Linearize | Ogechi (lon), Pooria (lat) | Done Nov 29: every value matched the prediction; matrices, modes and flying qualities in the report (Section 6) |
+| 3 SAS and autopilots | Ogechi (lon), Pooria (lat) | Starting now (before 1b); Lecture 9 and 10 slides received; ETS ch. 7.1/7.2 |
+
+## Our files (new, not the professor's)
+
+| File | Folder | What it does |
+|---|---|---|
+| F16_step0_report_figure.m | sim/ | 8-panel report figure (phugoid, short period, Dutch roll, spiral) and max-change table, saved in figures/step0/ |
+| F16_step2d_linearize.m | linear/ | Trim, linearize (A, B), modes, MIL-F-8785C check, figures in figures/step2d |
+| step2d_results.mat | figures/step2d/ | Saved by the 2d script: A, B, A_lon, B_lon, A_lat, B_lat, modes, CAP. Load with load('step2d_results.mat') for Step 3 |
+| main.tex, refs.bib | report/ | Report (Overleaf); Pooria compiles |
+
+## Expected Step 2d results (HIFI, 10,000 ft, 600 ft/s)
+
+| Mode | Eigenvalue(s) | wn (rad/s) | zeta |
+|---|---|---|---|
+| Short period | -1.083 +- j0.831 | 1.365 | 0.793 |
+| Phugoid | -0.006 +- j0.048 | 0.048 | 0.114 |
+| Dutch roll | -0.378 +- j3.060 | 3.083 | 0.123 |
+| Roll | -3.144 (tau 0.318 s) | | |
+| Spiral | -0.014 (tau 73.314 s, stable) | | |
+
+n/alpha = 17.554 g/rad, CAP = 0.106. Category B Level 1: all pass. Category A: CAP fails (min 0.28) and Dutch roll damping fails (min 0.19), so Step 3 adds a pitch SAS and a yaw damper.
+
