@@ -1,7 +1,7 @@
 %% F16_step0_report_figure.m
 % MECH 6091 F-16 project - Step 0 / 2c: one clean report figure from the
 % 30-second no-input run of runF16Sim (HIFI, 10,000 ft, 600 ft/s).
-% It reads the .txt file that runF16Sim saved, draws 6 panels with correct
+% It reads the .txt file that runF16Sim saved, draws 8 panels (4 modes x 2) with correct
 % labels (graphF16 always writes "LOFI" in the legend, even for HIFI), and
 % prints how far each state moved from its trim value.
 % Run it AFTER runF16Sim, from any folder.
