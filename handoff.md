@@ -99,7 +99,10 @@ Report figure: F16_step0_report_figure.m makes one 8-panel figure (two panels pe
 | 1b Own Simulink 6-DOF model | Ogechi | Done Nov 29: superblock "F-16 nonlinear (ours)" in model/F16_ours.slx; rates match nlplant to 2.27e-13, 10-s doublet flight matches to solver tolerance |
 | 2c Aero forces, trim choice | Pooria (forces), Ogechi (trim) | Done Nov 29: trim (Step 0); one Simulink block per force/moment term, grouped with the 1b equations into the superblock (tables read in MATLAB, no compiler) |
 | 2d Linearize | Ogechi (lon), Pooria (lat) | Done Nov 29: matrices, modes, flying qualities (report Section 6); linear Simulink blocks linear/F16_linear_lon.slx and F16_linear_lat.slx (match lsim to about 1e-6 relative) |
-| 3 design | Ogechi (lon), Pooria (lat) | Part 1 pitch SAS done Nov 29: K_alpha = 0.661 deg/deg, K_q = 0.237 deg/(deg/s); short period -2.599 +- j2.652 (omega_0 3.713, zeta 0.700), CAP 0.786: Category A passes. Next: pitch, altitude, speed hold; Pooria: yaw damper, roll hold |
+| 3 design | Ogechi (lon), Pooria (lat) | Part 1 pitch SAS done Nov 29: K_alpha = 0.661 deg/deg, K_q = 0.237 deg/(deg/s); short period -2.599 +- j2.652 (omega_0 3.713, zeta 0.700), CAP 0.786: Category A passes. Part 2 pitch-attitude hold: script written Dec 3 (PI on theta over the SAS, 5 deg step), run pending. Next: altitude, speed hold; Pooria: yaw damper, roll hold |
+| 3e-3h | Ogechi (lon), Pooria (lat) | To do: 3e on the linear blocks, 3f on F16Block (saved as .slx in sim/), 3g conclusions, 3h noise and nonlinearities |
+| Demo: 3D animation | Ogechi | Added to the plan Dec 3: MATLAB animation of the F-16 flying our closed-loop simulation (no extra software), recorded as a video for the Step 4 demo and shown in the Step 5 presentation |
+| 4 Submission, 5 Presentation | Both | Report (Pooria compiles), code, PowerPoint slides, demo video; presentation Dec 10, 09:30-12:00, EV 12-163, about 20 min |
 
 ## Our files (new, not the professor's)
 
@@ -110,6 +113,7 @@ Report figure: F16_step0_report_figure.m makes one 8-panel figure (two panels pe
 | F16_step2d_linear_blocks.m, F16_linear_lon.slx, F16_linear_lat.slx | linear/ | 2d linear Simulink blocks (servo + State-Space), checked against lsim |
 | model/ (12 functions), F16_ours.slx, F16_step1b_2c_superblock.m | model/ | 1b + 2c: our own nonlinear F-16 superblock and its checks against nlplant |
 | F16_step3_pitchSAS.m | control/longitudinal/ | Step 3 design part 1: pitch SAS (alpha and q feedback), root loci, flying-quality check |
+| F16_step3_pitchHold.m | control/longitudinal/ | Step 3 design part 2: pitch-attitude hold (PI on theta over the pitch SAS), 5 deg step; figures in figures/step3_pitchHold |
 | step2d_results.mat | figures/step2d/ | Saved by the 2d script: A, B, A_lon, B_lon, A_lat, B_lat, modes, CAP. Load with load('step2d_results.mat') for Step 3 |
 | main.tex, refs.bib | report/ | Report (Overleaf); Pooria compiles |
 
