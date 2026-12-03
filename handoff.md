@@ -2,7 +2,7 @@
 
 Both halves of the project must use these values. Change them only after both agree,
 and write the date of the change. "Proposed" = Ogechi's proposal for the Nov 15 meeting.
-Last updated: Nov 29, 2026 (put together with Claude).
+Last updated: Nov 29, 2026, evening (put together with Claude).
 
 | # | Decision | Value | Status |
 |---|---|---|---|
@@ -84,6 +84,7 @@ Report figure: F16_step0_report_figure.m makes one 8-panel figure (two panels pe
 
 1. runF16Sim.m: replace the 3 "break;" with "return;" (break outside a loop is an error). Done in our local copy; the GitHub copy stays original.
 2. FindF16Dynamics.m: uses removed mu-Tools functions (sel, pck, spoles, rifd, mprintf) and has a typo line. Replaced by our F16_step2d_linearize.m (linear/).
+7. No C compiler: Windows Smart App Control blocks MinGW (gcc.exe). Our model reads the .dat tables in MATLAB instead (model/F16_aero_tables.m).
 3. nlplant.mexw64 from 2011 works in R2026a; if it ever fails, install MinGW-w64 from Add-Ons and run "mex nlplant.c".
 4. The legends in graphF16.m always say LOFI/HIFI whatever model was run; the dotted line in the 3-D plot is the path's shadow (drawn 2,000 ft below the lowest altitude to show the ground track). graphF16 draws both models automatically when both .txt files are in the folder.
 5. Simulink 5.0 warning ("last saved using Simulink 5.0") on F16Block.mdl and F16_Actuator_Library.mdl: harmless. The trim does not use Simulink, the 30-s run behaves as predicted, and the 2d script calls nlplant directly. For 3f: Save As .slx in our own folder (sim/) and check results match.
@@ -95,10 +96,10 @@ Report figure: F16_step0_report_figure.m makes one 8-panel figure (two panels pe
 |---|---|---|
 | 0 Run course model, trim | Ogechi | Done: HIFI trim, LOFI cross-check, report figure and table |
 | 1a Equations of motion | Ogechi; Pooria reviews | Draft done by Ogechi; full derivation now in the report (Section 3); Pooria reviews and owns the lateral part |
-| 1b Own Simulink 6-DOF block | Ogechi | Not started |
-| 2c Aero forces, trim choice | Pooria (forces), Ogechi (trim) | Trim done (Step 0); force/moment build-up written in the report (Section 5) |
-| 2d Linearize | Ogechi (lon), Pooria (lat) | Done Nov 29: every value matched the prediction; matrices, modes and flying qualities in the report (Section 6) |
-| 3 SAS and autopilots | Ogechi (lon), Pooria (lat) | Starting now (before 1b); Lecture 9 and 10 slides received; ETS ch. 7.1/7.2 |
+| 1b Own Simulink 6-DOF model | Ogechi | Done Nov 29: superblock "F-16 nonlinear (ours)" in model/F16_ours.slx; rates match nlplant to 2.27e-13, 10-s doublet flight matches to solver tolerance |
+| 2c Aero forces, trim choice | Pooria (forces), Ogechi (trim) | Done Nov 29: trim (Step 0); one Simulink block per force/moment term, grouped with the 1b equations into the superblock (tables read in MATLAB, no compiler) |
+| 2d Linearize | Ogechi (lon), Pooria (lat) | Done Nov 29: matrices, modes, flying qualities (report Section 6); linear Simulink blocks linear/F16_linear_lon.slx and F16_linear_lat.slx (match lsim to about 1e-6 relative) |
+| 3 design | Ogechi (lon), Pooria (lat) | Part 1 pitch SAS done Nov 29: K_alpha = 0.661 deg/deg, K_q = 0.237 deg/(deg/s); short period -2.599 +- j2.652 (omega_0 3.713, zeta 0.700), CAP 0.786: Category A passes. Next: pitch, altitude, speed hold; Pooria: yaw damper, roll hold |
 
 ## Our files (new, not the professor's)
 
@@ -106,6 +107,9 @@ Report figure: F16_step0_report_figure.m makes one 8-panel figure (two panels pe
 |---|---|---|
 | F16_step0_report_figure.m | sim/ | 8-panel report figure (phugoid, short period, Dutch roll, spiral) and max-change table, saved in figures/step0/ |
 | F16_step2d_linearize.m | linear/ | Trim, linearize (A, B), modes, MIL-F-8785C check, figures in figures/step2d |
+| F16_step2d_linear_blocks.m, F16_linear_lon.slx, F16_linear_lat.slx | linear/ | 2d linear Simulink blocks (servo + State-Space), checked against lsim |
+| model/ (12 functions), F16_ours.slx, F16_step1b_2c_superblock.m | model/ | 1b + 2c: our own nonlinear F-16 superblock and its checks against nlplant |
+| F16_step3_pitchSAS.m | control/longitudinal/ | Step 3 design part 1: pitch SAS (alpha and q feedback), root loci, flying-quality check |
 | step2d_results.mat | figures/step2d/ | Saved by the 2d script: A, B, A_lon, B_lon, A_lat, B_lat, modes, CAP. Load with load('step2d_results.mat') for Step 3 |
 | main.tex, refs.bib | report/ | Report (Overleaf); Pooria compiles |
 
