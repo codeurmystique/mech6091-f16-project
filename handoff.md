@@ -99,10 +99,10 @@ Report figure: F16_step0_report_figure.m makes one 8-panel figure (two panels pe
 | 1b Own Simulink 6-DOF model | Ogechi | Done Nov 29: superblock "F-16 nonlinear (ours)" in model/F16_ours.slx; rates match nlplant to 2.27e-13, 10-s doublet flight matches to solver tolerance |
 | 2c Aero forces, trim choice | Pooria (forces), Ogechi (trim) | Done Nov 29: trim (Step 0); one Simulink block per force/moment term, grouped with the 1b equations into the superblock (tables read in MATLAB, no compiler) |
 | 2d Linearize | Ogechi (lon), Pooria (lat) | Done Nov 29: matrices, modes, flying qualities (report Section 6); linear Simulink blocks linear/F16_linear_lon.slx and F16_linear_lat.slx (match lsim to about 1e-6 relative) |
-| 3 design | Ogechi (lon), Pooria (lat) | Part 1 pitch SAS done Nov 29: K_alpha = 0.661 deg/deg, K_q = 0.237 deg/(deg/s); short period -2.599 +- j2.652 (omega_0 3.713, zeta 0.700), CAP 0.786: Category A passes. Part 2 pitch-attitude hold: script written Dec 3 (PI on theta over the SAS, 5 deg step), run pending. Next: altitude, speed hold; Pooria: yaw damper, roll hold |
-| 3e-3h | Ogechi (lon), Pooria (lat) | To do: 3e on the linear blocks, 3f on F16Block (saved as .slx in sim/), 3g conclusions, 3h noise and nonlinearities |
-| Demo: 3D animation | Ogechi | Added to the plan Dec 3: MATLAB animation of the F-16 flying our closed-loop simulation (no extra software), recorded as a video for the Step 4 demo and shown in the Step 5 presentation |
-| 4 Submission, 5 Presentation | Both | Report (Pooria compiles), code, PowerPoint slides, demo video; presentation Dec 10, 09:30-12:00, EV 12-163, about 20 min |
+| 3 design | Ogechi (all 7 parts) | Done Dec 9. Part 1 pitch SAS (K_alpha 0.661, K_q 0.237, CAP 0.786). Part 2 pitch hold PI (K_P 0.913, K_I 0.274). Parts 3-4 altitude hold (K_h 0.020) and autothrottle (K_V 200, K_IV 20). Part 5 yaw damper with 1 s washout (K_r 0.405, Dutch roll zeta 0.123 -> 0.400). Parts 6-7 roll hold (K_phi 0.5, K_p 0.1) and heading hold (K_psi 2). All Category A Level 1 criteria pass |
+| 3e-3h | Ogechi | Done Dec 9-10. 3e: full autopilot block + linear model (control/), matches lsim to ~1e-6 relative. 3f: same block on the course nonlinear model (sim/F16_step3f_nonlinear_CL.slx), 330 ft + 10 deg climbing turn: 1.7% altitude overshoot. 3h: noise, filters (surface activity /4 to /9, altitude overshoot 7%), conditional heading integral (heading 9.64 -> 10.26 deg). 3g conclusions written in the report |
+| Demo: 3D animation | Ogechi | Done Dec 9: demo/F16_demo_animation.m -> figures/demo/F16_climbing_turn.mp4 (30 s, 3f climbing turn, chase camera + live plots) |
+| 4 Submission, 5 Presentation | Both | Report (Pooria compiles), code, PowerPoint slides, demo video; MOVED (Prof. Zhang, last class Dec 3): presentation Mon Dec 21, 2026, 09:30-12:30, EV 12.163, about 20 min; all files (report, code, slides, video) handed in on the presentation day, no Moodle link. Final exam Dec 17, 19:00-22:00, MB3.430 |
 
 ## Our files (new, not the professor's)
 
@@ -114,6 +114,12 @@ Report figure: F16_step0_report_figure.m makes one 8-panel figure (two panels pe
 | model/ (12 functions), F16_ours.slx, F16_step1b_2c_superblock.m | model/ | 1b + 2c: our own nonlinear F-16 superblock and its checks against nlplant |
 | F16_step3_pitchSAS.m | control/longitudinal/ | Step 3 design part 1: pitch SAS (alpha and q feedback), root loci, flying-quality check |
 | F16_step3_pitchHold.m | control/longitudinal/ | Step 3 design part 2: pitch-attitude hold (PI on theta over the pitch SAS), 5 deg step; figures in figures/step3_pitchHold |
+| F16_step3_altSpeedHold.m | control/longitudinal/ | Design parts 3-4: altitude hold and autothrottle; figures/step3_altSpeed |
+| F16_step3_lateral.m | control/lateral/ | Design parts 5-7: yaw damper, roll hold, heading hold; figures/step3_lateral |
+| F16_step3e_linear_closed_loop.m | control/ | 3e: builds control/F16_step3e_linear_CL.slx (Autopilot + linear F-16); figures/step3e |
+| F16_step3f_nonlinear_closed_loop.m | sim/ | 3f: builds sim/F16_step3f_nonlinear_CL.slx (Autopilot + course nonlinear model); needs sim/F16Block.slx; figures/step3f |
+| F16_step3h_noise_and_fixes.m | sim/ | 3h: builds sim/F16_step3h_CL.slx; noise, filters, heading integral; figures/step3h |
+| F16_demo_animation.m | demo/ | Demo video from step3f_results.mat; figures/demo/F16_climbing_turn.mp4 |
 | step2d_results.mat | figures/step2d/ | Saved by the 2d script: A, B, A_lon, B_lon, A_lat, B_lat, modes, CAP. Load with load('step2d_results.mat') for Step 3 |
 | main.tex, refs.bib | report/ | Report (Overleaf); Pooria compiles |
 
