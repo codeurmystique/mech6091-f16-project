@@ -37,17 +37,28 @@
 \author{Ogechi Laura Amajuoyi \and Pooria Saberi\\[4pt]
         \small Concordia University, Department of Mechanical, Industrial and Aerospace Engineering\\
         \small Professor: Youmin Zhang}
-\date{December 10, 2026}
+\date{December 21, 2026}
 
 \begin{document}
 \maketitle
 
 % ------------------------------------------------------------
 \begin{abstract}
-\todo{Write last (about 150 words): aim, model used (Russell 2003 HIFI F-16,
-NASA TP-1538 data), trim point (10,000 ft, 600 ft/s, Mach 0.557), main
-open-loop finding (stable, Category B Level 1, fails Category A on CAP and
-Dutch roll damping), controllers designed, and the main test result.}
+This report models, analyses and controls the F-16 fighter using the course
+nonlinear simulation (Russell, 2003; HIFI aerodynamic tables from NASA
+TP-1538). The six-degree-of-freedom equations were derived, implemented as our
+own Simulink block and matched to the course model to $10^{-13}$. The aircraft
+was trimmed in wings-level flight at 10,000 ft and 600 ft/s (Mach 0.557) and
+linearized numerically. The bare aircraft is stable but fails MIL-F-8785C
+Category A, Level 1 on CAP (0.106) and Dutch roll damping (0.123). An
+$\alpha$/$q$ pitch SAS and a washed-out yaw damper bring both within limits
+(CAP 0.786, $\zeta_{dr}$ 0.400). Pitch-attitude, altitude, speed, roll-angle and
+heading holds were added as outer loops. Implemented as one Simulink
+autopilot block, the design reproduces the linear predictions to one part in a
+million and, unchanged, flies a 330 ft climbing turn on the nonlinear
+aircraft with 1.7\% altitude overshoot. Sensor noise, filtering and a
+conditional heading integral were then tested, and gain scheduling is
+discussed.
 \end{abstract}
 
 \tableofcontents
@@ -805,35 +816,389 @@ by the outer autopilot loops. The phugoid damping falls slightly (0.114 to
   \label{fig:sasstep}
 \end{figure}
 
-\subsection{Pitch-attitude, altitude and speed hold (Step 3 design, parts 2--4)}
-\todo{Ogechi: pitch-attitude hold, altitude hold, speed hold (PI). Test
-commands: $5^\circ$ pitch, 100 m (330 ft) altitude, 10 m/s (33 ft/s) speed.
-Sources: Lectures 9--10~\cite{zhang_lectures}, Stevens and Lewis~\cite{stevens2016}.}
+\subsection{Pitch-attitude hold (Step 3 design, part 2)}\label{sec:pitchhold}
+\paragraph{Control law.} The pitch-attitude hold is the first outer loop,
+wrapped around the SAS-augmented aircraft. A proportional-integral (PI)
+controller acts on the pitch error $e_\theta = \theta_{cmd} - \theta$ (degrees);
+since $+\delta_e$ pitches the nose down,
+\begin{equation}
+\delta_{e,pilot} = -\left(K_P\,e_\theta + K_I \int e_\theta\,dt\right).
+\end{equation}
+The proportional part gives speed of response; the integral part removes the
+steady-state error that a proportional loop leaves, because the pitch-attitude
+transfer function has no free integrator (Lecture 9~\cite{zhang_lectures}).
+
+\paragraph{Gain choice.} The integral zero was placed at $s = -0.3$
+($K_I = 0.3\,K_P$), well below the short period; $K_P$ was then found with
+\texttt{fzero} so that the fast closed-loop pair keeps $\zeta = 0.40$, above the
+0.35 Level 1 short-period limit. The result is $K_P = 0.913$ deg/deg and
+$K_I = 0.274$ (deg/s)/deg (root locus in Figure~\ref{fig:pitchhold}, left).
+
+\paragraph{Result.} Closed-loop poles: $-17.990$ (servo),
+$-1.866 \pm j4.275$ ($\omega_0 = 4.664$ rad/s, $\zeta = 0.400$),
+$-0.321 \pm j0.231$ ($\zeta = 0.811$) and $-0.014$ (time constant 69.507 s).
+For a $5^\circ$ pitch command the rise time is 1.626 s, the overshoot 9.781\%
+and the 5\% settling time 8.403 s, using at most $4.565^\circ$ of elevator.
+A proportional-only loop with the same $K_P$ leaves about a 10\% error
+($4.495^\circ$ at 30 s against $4.944^\circ$ with PI). The slow real pole is a
+speed drift: with the nose held up and no throttle loop the speed falls by
+67.009 ft/s in 30 s (Figure~\ref{fig:pitchhold}, right), which motivates the
+speed hold of part 4.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step3_pitchHold/step3_pitchHold_Root_locus_theta_loop.png}{0.48\textwidth}\hfill
+  \figorbox{figures/step3_pitchHold/step3_pitchHold_Pitch_hold_step_response.png}{0.48\textwidth}
+  \caption{Pitch-attitude hold: root locus of the $\theta$ loop with a
+  proportional controller (left); response to a $5^\circ$ command with PI and
+  P-only controllers (right).}
+  \label{fig:pitchhold}
+\end{figure}
+
+\subsection{Altitude and speed hold (Step 3 design, parts 3 and 4)}\label{sec:althold}
+\paragraph{Control laws.} The altitude hold generates the pitch command, and
+the speed hold (autothrottle) drives the thrust:
+\begin{align}
+\theta_{cmd} &= K_h\,(h_{cmd} - h), \\
+T &= K_V\,(V_{cmd} - V) + K_{IV}\int (V_{cmd} - V)\,dt .
+\end{align}
+Altitude was added to the linear model through the linearized climb rate at
+level trim, $\dot h = V_0(\theta - \alpha)$ with $V_0 = 600$ ft/s. No integral
+is needed on altitude: altitude is already the integral of climb rate, so a
+proportional loop drives a climb error to zero. The gains are
+$K_h = 0.020$ deg/ft, $K_V = 200$ lb/(ft/s) and $K_{IV} = 20$ lb/(ft/s)/s; $K_V$
+limits the initial thrust jump for a 33 ft/s command to 6,600 lb, well inside
+the 1,000--19,000 lb range.
+
+\paragraph{Result.} With all four longitudinal loops closed (eight states) every
+pole lies in the left half-plane; the fast pair, $-1.875 \pm j4.262$
+($\zeta = 0.403$), is the pitch-hold pair, almost unchanged.
+Table~\ref{tab:altspeed} summarises the two tests (Figure~\ref{fig:altspeed}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Altitude and speed hold, linear model.}
+  \label{tab:altspeed}
+  \begin{tabular}{lcc}
+    \toprule
+     & 330 ft (100 m) altitude step & 33 ft/s (10 m/s) speed step\\
+    \midrule
+    Rise time (10--90\%) & 6.116 s & 4.590 s\\
+    Overshoot & 0.000\% & 14.045\%\\
+    Settling time (5\%) & 8.814 s & 24.029 s\\
+    Final value at 60 s & 329.996 ft & 32.995 ft/s\\
+    Other variable held & speed within 5.815 ft/s & altitude peaks at 22.348 ft\\
+    Elevator used & $-6.025^\circ$ to $1.516^\circ$ & $-0.005^\circ$ to $0.036^\circ$\\
+    Thrust change & $-69.610$ to 1,537.617 lb & $-21.553$ to 6,600.000 lb\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+During the climb the autothrottle adds up to 1,538 lb, so the speed dips only
+5.8 ft/s, against 67 ft/s for the pitch hold alone. After a speed step the
+altitude settles about 18 ft high: at the higher speed the aircraft needs
+$0.36^\circ$ less angle of attack, hence $0.36^\circ$ less pitch for level
+flight, and a proportional altitude loop can only command that pitch through
+an altitude error, $-0.36^\circ = 0.020\times(-18\ \text{ft})$. A small altitude
+integral would remove this offset but made the altitude step overshoot and
+settle in more than 40 s, so the proportional loop was kept.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step3_altSpeed/step3_altSpeed_Altitude_step.png}{0.48\textwidth}\hfill
+  \figorbox{figures/step3_altSpeed/step3_altSpeed_Speed_step.png}{0.48\textwidth}
+  \caption{Altitude hold, 330 ft step (left) and speed hold, 33 ft/s step
+  (right), linear model.}
+  \label{fig:altspeed}
+\end{figure}
 
 % ============================================================
 \section{Lateral SAS and autopilot}\label{sec:3lat}
-\todo{Pooria: yaw damper / roll SAS (LQR/LQI), roll-angle hold. Test
-command: $5^\circ$ roll.}
+The lateral design follows the same structure: a yaw damper as the inner loop,
+a roll-angle hold around it, and a heading hold as the outer loop. From the
+lateral $B$ matrix, $+\delta_a$ rolls the aircraft left and $+\delta_r$ yaws the
+nose left; the aileron and rudder servos are $20.2/(s+20.2)$, and heading was
+added to the linear model through $\dot\psi = r$ (straight and level).
+
+\subsection{Yaw damper (Step 3 design, part 5)}
+The bare aircraft's Dutch roll, $-0.378 \pm j3.060$, has $\zeta = 0.123$, below
+the Category A minimum of 0.19 (Table~\ref{tab:fq}). Yaw-rate feedback to the
+rudder adds damping (Lecture 10~\cite{zhang_lectures}); a washout filter
+$\tau_w s/(\tau_w s + 1)$ with $\tau_w = 1$ s passes only changes in yaw rate, so
+the damper does not oppose a steady turn:
+\begin{equation}
+\delta_r = K_r\,\frac{\tau_w s}{\tau_w s + 1}\,r .
+\end{equation}
+$K_r = 0.405$ deg/(deg/s) was found with \texttt{fzero} for $\zeta_{dr} = 0.40$,
+moving the Dutch roll to $-1.183 \pm j2.710$ (Figure~\ref{fig:lat}, left). The
+roll pole near $-3.1$ barely moves.
+
+\subsection{Roll-angle and heading hold (Step 3 design, parts 6 and 7)}
+\begin{align}
+\delta_a &= -K_\phi\,(\phi_{cmd} - \phi) + K_p\,p, \\
+\phi_{cmd} &= K_\psi\,(\psi_{cmd} - \psi),
+\end{align}
+with $K_\phi = 0.5$ deg/deg, $K_p = 0.1$ deg/(deg/s) and $K_\psi = 2$ deg/deg. The
+heading hold works through bank because a banked aircraft turns at
+$\dot\psi = g\tan\phi/V$; with $\phi = 10^\circ$ this gives $0.54$ deg/s, the
+slope of the heading in the bank-step test.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Lateral autopilot tests, linear model.}
+  \label{tab:lat}
+  \begin{tabular}{lcc}
+    \toprule
+     & $10^\circ$ bank step & $10^\circ$ heading step\\
+    \midrule
+    Rise time (10--90\%) & 0.453 s & 21.255 s\\
+    Overshoot & 2.960\% & 0.000\%\\
+    Settling time (5\%) & 0.661 s & 28.739 s\\
+    Maximum bank & -- & $19.104^\circ$\\
+    Maximum sideslip & $0.110^\circ$ & $0.211^\circ$\\
+    Aileron used & $-5.000^\circ$ to $0.464^\circ$ & $-10.000^\circ$ to $1.199^\circ$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The sideslip stays below $0.25^\circ$, so the turns are coordinated
+(Table~\ref{tab:lat}, Figure~\ref{fig:lat}). A larger $K_\psi$ turns faster but
+needs more bank; $K_\psi = 2$ keeps the bank below $20^\circ$ for a $10^\circ$
+heading change.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Lateral flying qualities, MIL-F-8785C Class IV, Category A,
+  Level 1~\cite{milf8785c}.}
+  \label{tab:latfq}
+  \begin{tabular}{lccc}
+    \toprule
+    Criterion & Bare & With yaw damper & Limit\\
+    \midrule
+    Dutch roll $\zeta$ & 0.123 & 0.400 & $\ge 0.19$\\
+    Dutch roll $\zeta\omega_0$ (1/s) & 0.378 & 1.183 & $\ge 0.35$\\
+    Dutch roll $\omega_0$ (rad/s) & 3.083 & 2.957 & $\ge 1.0$\\
+    Roll-mode time constant (s) & 0.318 & 0.320 & $\le 1.0$\\
+    Spiral pole & $-0.014$ & $-0.013$ & stable\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step3_lateral/step3_lateral_Root_locus_yaw_damper.png}{0.32\textwidth}\hfill
+  \figorbox{figures/step3_lateral/step3_lateral_Roll_hold_step.png}{0.32\textwidth}\hfill
+  \figorbox{figures/step3_lateral/step3_lateral_Heading_hold_step.png}{0.32\textwidth}
+  \caption{Yaw damper root locus (left), $10^\circ$ bank step (centre) and
+  $10^\circ$ heading step (right), linear model.}
+  \label{fig:lat}
+\end{figure}
 
 % ============================================================
 \section{Linear controllers on the linear aircraft (outline item 3e)}\label{sec:3e}
-\todo{Both: step responses, rise time, overshoot, settling time.}
+All seven loops were implemented as one Simulink superblock, ``Autopilot'',
+with inputs $h_{cmd}$, $V_{cmd}$, $\psi_{cmd}$ and the measured state
+$[V\ \alpha\ \theta\ q\ h\ \beta\ \phi\ p\ r\ \psi]$, and outputs
+$[T\ \delta_e\ \delta_a\ \delta_r]$. It was connected to a second superblock,
+``F-16 linear model (2d)'': the elevator, aileron and rudder servos and one
+State-Space block holding the longitudinal and lateral models of
+Section~\ref{sec:2d} plus altitude and heading (ten states). The model is
+built by \texttt{F16\_step3e\_linear\_closed\_loop.m}
+(Figure~\ref{fig:3e}).
+
+The outline's test, a step command at constant velocity, was flown as a
+climbing turn: $+330$ ft and $+10^\circ$ heading together, speed held. Altitude
+settled in 8.814 s with no overshoot; heading settled in 28.739 s (final
+$9.980^\circ$) with at most $19.104^\circ$ of bank and $0.211^\circ$ of sideslip;
+the speed stayed within 5.815 ft/s. A second run, a 33 ft/s speed step with
+altitude and heading held, reproduced Table~\ref{tab:altspeed}. In both runs
+the Simulink result matched the design models (\texttt{lsim}) to within
+$5.5\times10^{-3}$ in the largest signal, about one part in a million of the
+signal sizes, which confirms the block implementation.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step3e/step3e_diagram.png}{0.48\textwidth}\hfill
+  \figorbox{figures/step3e/step3e_autopilot_inside.png}{0.48\textwidth}\\[6pt]
+  \figorbox{figures/step3e/step3e_run1.png}{0.8\textwidth}
+  \caption{Step 3e: top-level diagram and inside of the Autopilot superblock
+  (top); climbing turn on the linear model, Simulink against the design models
+  (bottom).}
+  \label{fig:3e}
+\end{figure}
 
 % ============================================================
-\section{Linear controllers on the nonlinear aircraft (outline item 3f)}
-\todo{Both: same tests on the course nonlinear simulation; compare with 3e.
-Note: the course Simulink files must first be saved as .slx in our own
-folder.}
+\section{Linear controllers on the nonlinear aircraft (outline item 3f)}\label{sec:3f}
+The same Autopilot superblock, with no gain changed, was connected to the
+course nonlinear model inside a new Simulink model,
+\texttt{sim/F16\_step3f\_nonlinear\_CL.slx}: the course plant
+(\texttt{nlplant}, HIFI), state integrator and leading-edge flap copied from
+\texttt{F16Block}, the course actuator blocks (elevator $\pm25^\circ$ and
+$60^\circ$/s, aileron $\pm21.5^\circ$, rudder $\pm30^\circ$, thrust 1,000--19,000 lb
+with a first-order engine lag), and a sensor block that converts the twelve
+states into deviations from trim. The aircraft was trimmed at the same point
+($\alpha = 2.066^\circ$, $T = 2{,}331.901$ lb, $\delta_e = -1.573^\circ$,
+$\delta_{LEF} = 2.333^\circ$) and the commands were applied at $t = 5$ s.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Climbing turn ($+330$ ft, $+10^\circ$, constant speed): nonlinear
+  F-16 against the linear model.}
+  \label{tab:3f}
+  \begin{tabular}{lcc}
+    \toprule
+     & Nonlinear (3f) & Linear (3e)\\
+    \midrule
+    Altitude overshoot, settling (5\%) & 1.717\%, 8.737 s & 0.000\%, 8.814 s\\
+    Altitude at 60 s & 328.153 ft & 329.996 ft\\
+    Heading settling (5\%), value at 60 s & 39.083 s, $9.637^\circ$ & 28.739 s, $9.980^\circ$\\
+    Maximum bank, maximum sideslip & $17.983^\circ$, $0.822^\circ$ & $19.104^\circ$, $0.211^\circ$\\
+    Speed held within & 7.827 ft/s & 5.815 ft/s\\
+    Elevator (absolute) & $-6.384^\circ$ to $-0.843^\circ$ & --\\
+    Aileron (absolute) & $-7.409^\circ$ to $0.801^\circ$ & --\\
+    Thrust (absolute) & 2,022.687 to 4,309.592 lb & --\\
+    Load factor $n_z$ & 0.709 to 2.128 g & --\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The linear design carries over to the nonlinear aircraft (Table~\ref{tab:3f},
+Figure~\ref{fig:3f}): the jet climbs and turns as commanded, no surface comes
+near its limit, and each 60-s simulation runs in about 3 s. The differences
+have identifiable causes:
+\begin{itemize}
+  \item \textbf{Engine lag and actuator rate limits.} In the speed step the
+        linear thrust jumps by 6,600 lb at once; the real engine reaches about
+        5,300 lb 1--2 s later, so the speed overshoot grows from 14.045\% to
+        20.760\%.
+  \item \textbf{Coupling.} The linear model treats longitudinal and lateral
+        motion separately. In the real aircraft, banking tilts the lift, so
+        the altitude loop works harder during the turn (largest altitude
+        difference 17.183 ft, against 12.452 ft for a climb alone), and the
+        roll-in produces a brief $0.822^\circ$ sideslip.
+  \item \textbf{Small steady offsets.} The real aircraft is slightly asymmetric
+        and its trim changes with speed; the proportional heading and bank
+        loops therefore leave the heading $0.36^\circ$ short and a steady bank
+        of about $0.65^\circ$. This is addressed in Section~\ref{sec:3h}.
+\end{itemize}
+
+A 3-D animation of this flight, made from the same simulation data by
+\texttt{F16\_demo\_animation.m}, is provided as the demonstration video
+(\texttt{figures/demo/F16\_climbing\_turn.mp4}): in 60 s the aircraft travels
+35,647 ft north and 4,560 ft east and climbs 328.2 ft.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step3f/step3f_diagram.png}{0.7\textwidth}\\[6pt]
+  \figorbox{figures/step3f/step3f_run1.png}{0.8\textwidth}
+  \caption{Step 3f: the autopilot with the course nonlinear F-16 (top);
+  climbing turn, nonlinear against linear (bottom).}
+  \label{fig:3f}
+\end{figure}
 
 % ============================================================
-\section{Conclusions (outline item 3g)}
-\todo{Both: write last.}
+\section{Conclusions (outline item 3g)}\label{sec:3g}
+\begin{enumerate}
+  \item The bare F-16 at 10,000 ft and 600 ft/s is stable but fails
+        MIL-F-8785C Category A, Level 1 on CAP (0.106 against 0.28) and on
+        Dutch roll damping (0.123 against 0.19).
+  \item An $\alpha$/$q$ pitch SAS ($K_\alpha = 0.661$, $K_q = 0.237$) raised CAP to
+        0.786, and a washed-out yaw damper ($K_r = 0.405$) raised the Dutch roll
+        damping to 0.400: all Category A, Level 1 criteria are now met.
+  \item Outer loops built on these inner loops (pitch-attitude PI, altitude,
+        autothrottle PI, roll-angle and heading hold) track altitude, speed and
+        heading commands with zero or small overshoot on the linear model.
+  \item Implemented as Simulink blocks, the autopilot reproduces the design
+        responses to about one part in a million (3e), which validates the
+        implementation.
+  \item The same autopilot, unchanged, flies the course nonlinear F-16 (3f)
+        with nearly the same response. The differences come from what the
+        linear model leaves out: engine lag, actuator rate limits,
+        longitudinal--lateral coupling and small trim asymmetries.
+  \item A design made at one trim point is therefore adequate for moderate
+        manoeuvres near that point; larger manoeuvres or other flight
+        conditions need the changes discussed in Section~\ref{sec:3h}.
+\end{enumerate}
 
 % ============================================================
 \section{Measurement noise, unmodelled dynamics and nonlinearities
 (outline item 3h)}\label{sec:3h}
-\todo{Both: sensor noise, actuator limits, linear-model validity range,
-gain scheduling across trim points.}
+\subsection{Tested on the nonlinear model}
+Two modifications were tested on the 3f climbing turn by
+\texttt{F16\_step3h\_noise\_and\_fixes.m} (Table~\ref{tab:3h},
+Figure~\ref{fig:3h}). Random sensor noise was added to all ten measurements
+(one standard deviation: $V$ 0.5 ft/s; $\alpha$, $\beta$, $\psi$ $0.1^\circ$;
+$\theta$, $\phi$ $0.05^\circ$; $p$, $q$, $r$ 0.1 deg/s; $h$ 3 ft; 100 Hz).
+\begin{itemize}
+  \item \textbf{Random measurement errors: low-pass filters}
+        $\omega_c/(s + \omega_c)$ on each measurement, with high cut-offs on the
+        fast loops ($\alpha$, $\theta$, $\phi$, $\beta$, $r$: 30 rad/s; $q$, $p$:
+        40 rad/s) and low cut-offs on the slow ones ($V$, $\psi$: 5 rad/s; $h$:
+        2 rad/s).
+  \item \textbf{Nonlinearity (trim asymmetry): a heading integral},
+        $K_{I\psi} = 0.1$ (deg/s)/deg, integrating only when the heading error
+        is below $2^\circ$ (conditional integration, a simple anti-windup).
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Step 3h: climbing turn on the nonlinear F-16. OS: overshoot;
+  $t_s$: 5\% settling time; surface rates are elevator, aileron, rudder (RMS
+  after 30 s).}
+  \label{tab:3h}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccc}
+    \toprule
+    Run & Alt.\ OS & Alt.\ $t_s$ & $\psi$ (60 s) & $\psi$ $t_s$ & Surface rate RMS (deg/s)\\
+    \midrule
+    R1 baseline (3f) & 1.717\% & 8.737 s & $9.637^\circ$ & 39.083 s & 0.001, 0.000, 0.000\\
+    R2 + noise & 1.719\% & 8.748 s & $9.635^\circ$ & 39.159 s & 1.940, 2.024, 0.794\\
+    R3 + filters & 7.006\% & 12.962 s & $9.640^\circ$ & 38.616 s & 0.495, 0.224, 0.228\\
+    R4 + heading integral & 7.007\% & 12.963 s & $10.262^\circ$ & 28.047 s & 0.495, 0.224, 0.228\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Noise hardly changes the flight path, because the feedback averages it out,
+but it makes the surfaces chatter. The filters cut the surface activity by a
+factor of 4 (elevator) to 9 (aileron), at the price of phase lag: the altitude
+response overshoots more (7.0\% against 1.7\%) and settles later, mainly
+because of the 2 rad/s altitude filter. This is the basic noise-versus-response
+trade-off: a higher cut-off (for example 4 rad/s) restores most of the
+response but lets about 40\% more altitude noise through. The heading integral
+removes the $0.36^\circ$ offset and shortens the heading settling time from
+39 s to 28 s, with a $2.6\%$ overshoot and no windup during the turn. With
+more time, a Kalman filter (observer) would replace the fixed filters by an
+estimate that weighs the model against each sensor's noise.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step3h/step3h_tracking.png}{0.48\textwidth}\hfill
+  \figorbox{figures/step3h/step3h_surfaces_zoom.png}{0.48\textwidth}
+  \caption{Step 3h: the four versions of the design (left) and the control
+  surfaces between 30 and 35 s (right).}
+  \label{fig:3h}
+\end{figure}
+
+\subsection{Further modifications}
+\begin{itemize}
+  \item \textbf{Gain scheduling.} The gains were designed at one trim point
+        (10,000 ft, 600 ft/s, Mach 0.557). Away from it, dynamic pressure and the
+        aerodynamic derivatives change, so the same gains give different
+        responses. A full design repeats the trim, linearization and gain
+        selection over a grid of altitudes and speeds and interpolates the gains
+        with the measured flight condition.
+  \item \textbf{Actuator saturation and anti-windup.} Large commands can
+        saturate the surfaces or the engine; any integrator (pitch, speed,
+        heading) must then stop integrating, as done here for the heading loop,
+        or it winds up and causes overshoot.
+  \item \textbf{Command limiting.} Limiting the bank and pitch commands keeps
+        the aircraft inside the region where the linear model is accurate and
+        the load factor acceptable.
+  \item \textbf{Validity of the data.} The aerodynamic tables are trusted only
+        for $0.1 \le M \le 0.6$ and $-10^\circ \le \alpha \le 45^\circ$; designs for
+        other conditions need other data.
+\end{itemize}
 
 % ============================================================
 \section{Limitations}  % DONE
@@ -843,33 +1208,34 @@ Simulink 5.0 (2003), and MATLAB R2026a gives a compatibility warning when it
 opens them. The warning does not affect the trim, which is computed by
 MATLAB code calling the aircraft model directly; the 30-s simulation stayed
 within small bounds of trim, and the linearization, which also calls the
-aircraft model directly, reproduced the same trim values.
+aircraft model directly, reproduced the same trim values. All gains were
+designed at a single trim point; the proportional altitude, bank and heading
+loops leave small steady offsets when the trim changes (about 18 ft after a
+33 ft/s speed change, $0.36^\circ$ of heading on the nonlinear model without the
+heading integral). Sensors were modelled as unit gains (Sections~\ref{sec:3lon}
+to~\ref{sec:3f}) and with simple random noise (Section~\ref{sec:3h}); sensor
+lags, biases and a Kalman filter were not modelled.
 
 % ============================================================
 \section{Individual contributions}
-% As in the project roadmap (Nov 29); to be updated at the end.
 \begin{table}[htbp]
   \centering
   \begin{tabular}{llp{6.5cm}}
     \toprule
     Outline item & Owner & Task\\
     \midrule
-    0 & Both & Run the course F-16 code; shared GitHub repository\\
-    1a & Ogechi; Pooria (review, lateral part) & 6-DOF equations and planar simplifications\\
-    2c (trim) & Ogechi & Choose and justify the trim point\\
-    1b & Ogechi & Own Simulink 6-DOF block; comparison with course model\\
-    2c & Pooria & Force and moment blocks (aero, thrust, gravity)\\
-    2d (long.) & Ogechi & Linearization; longitudinal model and modes\\
-    2d (lat.) & Pooria & Linearization; lateral model and modes\\
-    3 (long.) & Ogechi & $\alpha$/$q$ SAS, flying qualities; pitch, altitude, speed hold\\
-    3 (lat.) & Pooria & Roll SAS (LQR/LQI); roll-angle hold\\
-    3e/3f & Both & Controllers on the linear and nonlinear models\\
-    3g/3h & Both & Conclusions; noise and nonlinearity discussion\\
-    4 & Both & Code package, report, slides\\
+    0 & Ogechi & Run the course F-16 code; report figure; shared GitHub repository\\
+    1a & Ogechi & 6-DOF equations and planar simplifications\\
+    1b, 2c & Ogechi & Own Simulink 6-DOF block (superblock); comparison with the course model; forces, moments and trim\\
+    2d & Ogechi & Linearization; longitudinal and lateral models, modes, flying qualities; linear Simulink blocks\\
+    3 (design) & Ogechi & Pitch SAS; pitch, altitude and speed hold; yaw damper; roll and heading hold\\
+    3e, 3f & Ogechi & Autopilot block on the linear and nonlinear models; demonstration video\\
+    3g, 3h & Ogechi & Conclusions; noise and nonlinearity tests\\
+    4 & \todo{confirm} & Code package, report, slides\\
     \bottomrule
   \end{tabular}
 \end{table}
-Report compiled by Pooria Saberi, who also takes on a larger share of the report writing (agreed Nov 29).
+\todo{Pooria Saberi: add the parts of the work you contributed before submission.}
 
 % ============================================================
 \bibliographystyle{IEEEtran}
@@ -878,11 +1244,22 @@ Report compiled by Pooria Saberi, who also takes on a larger share of the report
 % ============================================================
 \appendix
 \section{Code}
-\begin{tabular}{ll}
+{\footnotesize
+\begin{tabular}{p{8.2cm}p{6.2cm}}
 \texttt{course\_model/} & Russell (2003) package, unchanged\\
 \texttt{sim/F16\_step0\_report\_figure.m} & Step 0 report figure and table\\
-\texttt{linear/F16\_step2d\_linearize.m} & Trim, linearization, modes, flying qualities\\
-\end{tabular}
+\texttt{model/}, \texttt{F16\_step1b\_2c\_superblock.m} & Our own 6-DOF model in MATLAB and Simulink (1b, 2c)\\
+\texttt{linear/F16\_step2d\_linearize.m} & Trim, linearization, modes, flying qualities (2d)\\
+\texttt{linear/F16\_step2d\_linear\_blocks.m} & Linear Simulink blocks (2d)\\
+\texttt{control/longitudinal/F16\_step3\_pitchSAS.m} & Design part 1: pitch SAS\\
+\texttt{control/longitudinal/F16\_step3\_pitchHold.m} & Design part 2: pitch-attitude hold\\
+\texttt{control/longitudinal/F16\_step3\_altSpeedHold.m} & Design parts 3--4: altitude and speed hold\\
+\texttt{control/lateral/F16\_step3\_lateral.m} & Design parts 5--7: yaw damper, roll and heading hold\\
+\texttt{control/F16\_step3e\_linear\_closed\_loop.m} & 3e: autopilot block with the linear model\\
+\texttt{sim/F16\_step3f\_nonlinear\_closed\_loop.m} & 3f: autopilot block with the course nonlinear model\\
+\texttt{sim/F16\_step3h\_noise\_and\_fixes.m} & 3h: sensor noise, filters, heading integral\\
+\texttt{demo/F16\_demo\_animation.m} & 3-D animation and demonstration video\\
+\end{tabular}}
 
 \section{Notes on running the 2003 course code in MATLAB R2026a}
 \begin{itemize}
