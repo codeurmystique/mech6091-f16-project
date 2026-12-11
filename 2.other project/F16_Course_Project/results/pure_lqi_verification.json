@@ -1,0 +1,21 @@
+{
+  "linear": {
+    "final_altitude_error_m": 0.00030751548070111315,
+    "final_speed_error_ms": -0.00018273358956112133,
+    "final_bank_error_deg": 1.7493594861441475E-7,
+    "command_saturation_fraction": 0,
+    "simulink_altitude_max_difference_m": 1.1769796139560641E-6,
+    "simulink_bank_max_difference_deg": 4.318671530190078E-7
+  },
+  "nonlinear": {
+    "final_altitude_error_m": 0.00054763452436309306,
+    "final_speed_error_ms": -0.00015517855641555798,
+    "final_bank_error_deg": 2.0591524616306728E-7,
+    "command_saturation_fraction": 0,
+    "simulink_altitude_max_difference_m": 1.3460357906296851E-6,
+    "simulink_bank_max_difference_deg": 4.5485778220687037E-7
+  },
+  "outer_guidance_active": false,
+  "unchanged_gains": true,
+  "status": "PASS"
+}

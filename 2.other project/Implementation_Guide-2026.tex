@@ -1,0 +1,127 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,bm,booktabs,longtable,array,graphicx,float,xcolor,listings,hyperref,fancyhdr}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black,citecolor=blue!45!black}
+\definecolor{navy}{RGB}{8,55,82}
+\lstset{language=Matlab,basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible,keepspaces=true,commentstyle=\color{green!40!black},keywordstyle=\color{navy},showstringspaces=false}
+\setlength{\parskip}{5pt}\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\pagestyle{fancy}\fancyhf{}\lhead{MECH 6091 -- F-16 autopilot}\rhead{Fall 2026}\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+\newcommand{\dd}{\mathrm{d}}\newcommand{\sat}{\operatorname{sat}}\newcommand{\wrap}{\operatorname{wrap}}
+\begin{document}
+
+\title{F-16 Project Implementation Guide\\\large Step-by-step reproduction and understanding}
+\author{Pooria Saberi and Laura\\MECH 6091 -- Fall 2026}
+\date{October 12, 2026}\maketitle
+\section{What this guide enables}
+This guide walks from the supplied course tables to the independently derived model, fixed controller, executed Simulink models and final evidence. The companion final report contains the derivation and measured analysis. Treat the delivered configuration and design matrices as a consistent set; changing units, trim, state order or LEF assumptions requires regenerating them.
+\section{Step 1: open the project and check products}
+Start MATLAB R2022b or a compatible release. Open the package's \texttt{matlab} directory as the current folder. The main numerical workflow needs MATLAB, Control System Toolbox and Optimization Toolbox. The model workflow additionally needs Simulink. The existing course MEX file is Windows x64. Run:
+\begin{lstlisting}
+addpath(pwd)
+ver
+c = f16_config();
+disp([c.h0 c.V0]) % internal ft and ft/s, not SI
+\end{lstlisting}
+The original course folder remains unchanged. All new work is contained in \texttt{F16\_Course\_Project}. The independent model reads its \texttt{data} folder using absolute paths. The MEX opens tables relative to its working folder; the experiment and comparison functions temporarily enter \texttt{legacy} and restore the previous folder afterwards.
+To check the delivered package before regenerating its results, run \texttt{run\_project('verify')}. This recomputes the design and a complete 120 s nonlinear step and checks ten saved trajectories against their recorded metrics. To replace all numerical results with new simulations, use the \texttt{numerical} stage in Step 6. Keep the 200 m/s speed in the main configuration; the base slides' 300 m/s example uses a different design condition and cannot share these gains.
+\section{Step 2: understand and verify the nonlinear plant}
+The state is $[N,E,h,\phi,\theta,\psi,V_T,\alpha,\beta,p,q,r]^T$. Forces use body axes forward/right/down, while altitude is positive up. \texttt{f16\_aero} returns aerodynamic force and moment. \texttt{f16\_rhs} adds thrust and gravity. \texttt{f16\_rigidbody} computes translation, attitude, navigation and angular acceleration.
+Control-surface values use degrees; attitudes/rates use radians. The independent table interpolator must preserve alpha-fastest ordering. The LEF schedule is quasi-steady, and the selected high-fidelity rate term corrects the documented source mismatch. First inspect the complete report's modelling conventions and correction before experimenting with gains.
+\begin{lstlisting}
+[c,d] = setup_project();
+dx = f16_rhs(d.x0,d.u0,c);
+disp(dx') % first entry is steady north velocity, not zero
+e = verify_models(d,c);
+\end{lstlisting}
+\texttt{verify\_models} compares 100 perturbed states against the unchanged binary and then checks the corrected wrapper. It also integrates a short perturbed-elevator test. These comparisons establish equivalence of the cores at an imposed LEF; they do not reproduce all dynamics of the old \texttt{F16Block.mdl}.
+\section{Step 3: compute trim without forcing position to stop}
+Level cruise is a moving equilibrium. Set $\phi,p,q,r=0$ and optimize alpha, beta, elevator, thrust, aileron and rudder. Measured tables have small asymmetries, so fixing the lateral controls to zero leaves nonzero lateral accelerations. \texttt{f16\_trim} uses bounded, scaled least squares and verifies the final stationary derivatives.
+\begin{lstlisting}
+[x0,u0,info] = f16_trim(c);
+disp(rad2deg(x0(4:6)))
+disp(rad2deg(x0(8:9)))
+disp(u0)
+disp(info.residual)
+\end{lstlisting}
+For the delivered primary condition, alpha is 4.953505 deg, elevator -2.157866 deg and thrust 2108.337 lbf. Actual values should match within solver tolerance. If trim fails, check units and table bounds before adjusting controller gains.
+
+\section{Step 4: linearize and interpret each derivative}
+\begin{lstlisting}
+[A,B,check] = f16_linearize(x0,u0,c);
+lon = [3 7 8 5 11]; % h, V, alpha, theta, q
+lat = [9 4 10 12];  % beta, phi, p, r
+Alon=A(lon,lon); Blon=B(lon,1:2);
+Alat=A(lat,lat); Blat=B(lat,3:4);
+disp(check)
+\end{lstlisting}
+An $A$ entry describes the sensitivity of one derivative to one state perturbation. A $B$ entry describes sensitivity to an actuator perturbation. Surface columns are per degree. Half-step convergence verifies numerical differentiation locally. Because the aerodynamic interpolator is piecewise linear, derivative interpretation at a knot needs care.
+The reduced plane models select submatrices; the full plant still contains the omitted coupling. Keep the full matrices for verification and the linear Simulink plant. A reference step uses perturbation dynamics plus a moving trim trajectory; adding only the fixed initial position incorrectly removes normal cruise translation.
+\section{Step 5: design the same controller for both plants}
+\begin{lstlisting}
+d = f16_design(A,B,x0,u0,c);
+disp(d.Klon); disp(d.Klat)
+disp(d.lonPoles); disp(d.latPoles)
+\end{lstlisting}
+Include actuator states before adding output-error integrators. Set $\dot z=r-y$, form the augmented $(A_a,B_a)$, choose dimensional scaled penalties and call \texttt{lqr}. Partition gains into state/actuator and integral parts. The longitudinal augmented dimension is 9; the lateral dimension is 7. The controller command adds the trim input and then applies actual position limits. Rate limits belong in the actuator dynamics.
+Do not retune gains separately for the nonlinear comparison. The delivered experiments use the same numerical gains in every primary case. The outer course/path loop produces bank reference, while altitude and speed references remain independent.
+\section{Step 6: run the primary experiments}
+\begin{lstlisting}
+run_project('numerical')
+% Outputs: design.mat/json, eight result MAT/CSV sets,
+% per-test metrics, model_verification.json, acceptance_checks.json
+\end{lstlisting}
+The command tests the linear and nonlinear +200 m altitude/+10 deg course steps, a 10 km-radius circle, a rounded 30 km rectangle, raw and filtered noise, simultaneous +10\% mass/-10\% aerodynamic scaling, and +1000 m/+30 deg commands. Circle and rectangle test durations cover more than one lap. All runs initialize from the same nominal trim. The uncertainty test deliberately starts away from its own equilibrium to reveal recovery behaviour.
+\texttt{f16\_validate} checks independent rotation/path invariants, sample-data stability, actuator limits, the low-angle envelope and performance criteria. The refinement test halves the plant integration step while preserving the controller's 50 Hz sampling. An assertion failure is a meaningful failure to investigate, not a request to suppress the test.
+\section{Step 7: build and inspect the Simulink implementation}
+\begin{lstlisting}
+run_project('simulink')
+open_system('F16_Nonlinear_Autopilot.slx')
+\end{lstlisting}
+The nonlinear superblock contains six named force/moment branches, thrust and gravity, and a Newton--Euler block. Actual actuator Integrator states connect both to the plant and to the controller. The controller maintains integrals and optional filtered measurements in DWork states, updated at exactly 0.02 s. The linear model uses a native State-Space block. The comparison model uses the course nonlinear MEX with the correction wrapper.
+The files are genuine editable Simulink models, generated by \texttt{build\_simulink\_models}. If MATLAB/Simulink complains about starting its local connector/web service inside a restricted execution environment, run MATLAB in a permitted local environment. On the authoring host, unrestricted local execution and explicit library initialization allowed successful model creation. The ordinary desktop-mode nonlinear run encountered native heap corruption; all five full comparisons succeeded with Java disabled. After building the models, this tested headless command can be run from a terminal whose current folder is \texttt{matlab}:
+\begin{lstlisting}
+matlab -nojvm -batch "addpath(pwd); run_simulink_checks(false); run_pure_lqi_tests"
+\end{lstlisting}
+Headless mode changes desktop initialization rather than equations or the integration scheme. Plots and videos were exported in a separate normal MATLAB session. A subsequent explicit sample-mode declaration resolved a normal S-function compilation error during implementation.
+For a manual trajectory run:
+\begin{lstlisting}
+load('../results/design.mat','c','d')
+c.name='circle'; c.backend='matlab';
+sim('F16_Nonlinear_Autopilot','StopTime','360');
+% Rectangle: c.name='rectangle'; StopTime='580'.
+\end{lstlisting}
+To use the MEX comparison model manually, change to \texttt{legacy} first (after adding the parent MATLAB directory), because the original binary opens table files by relative name.
+\section{Step 8: compare results before explaining them}
+\begin{lstlisting}
+s=load('../results/step.mat');
+plot(s.r.t,s.r.x(:,3)*.3048)
+xlabel('Time (s)'); ylabel('Altitude (m)'); grid on
+disp(s.m)
+run_project('media')
+\end{lstlisting}
+Steady-state error is the final difference from command. RMS altitude error includes the initial commanded transient. Settling time uses a 2\% band on the step size and checks that the remainder of the trace stays inside. Circle path error is radial; rectangle path error is signed cross-track to the nearest segment. Both published path RMS metrics exclude the first 30 s. Actuator command jitter uses the standard deviation of successive elevator command changes from 60 s onward. Keep these definitions with the plots so the reader can compare like quantities.
+\section{Step 9: understand noise and nonlinear improvements}
+Noise samples occur at controller ticks with seed 6091. Resampling noise inside RK4 calls would make the realization depend on the ODE solver. The 80 ms low-pass filter reduces command jitter, but its phase lag can affect response. Integral action, back-calculation, bank limits and rate-limited actuators address only specific nonlinear effects. They do not create a global stability guarantee.
+For further work, implement dynamic LEF, engine states, scheduled gains, rate-aware anti-windup, covariance-based estimation, smoother corner curvature, and multi-seed disturbances. Rerun trim, derivatives and nonlinear acceptance tests after changing the plant or controller. A single passing simulation at one flight condition is insufficient evidence for an entire flight envelope.
+\section{Step 10: prepare the report, slides and demonstration}
+Compile \texttt{Final\_Project\_Report.tex} and this guide from their \texttt{report} directory. All graphics and source listings use relative paths inside the portable package. The presentation includes suggested timing and references in speaker notes. The two MP4 files each show 20 s of accelerated, recorded flight trajectory with a generic magnified marker and telemetry. The 3D view uses a separate altitude scale to reveal metre-level variations against kilometre horizontal distances. Include both in the course submission as the outline requests.
+Complete Laura's full name, student IDs and the individual contribution declaration. Review and rehearse the derivations, source correction, unit conversion and main validity limits. Confirm the project-selection email and the final Moodle/email submission separately. This package does not perform those administrative actions.
+\clearpage\section{Quick diagnosis}
+\begin{longtable}{p{.32\textwidth}p{.58\textwidth}}\toprule
+Symptom & Check first\\\midrule\endhead
+Wrong trim or unrealistic forces & Feet versus metres, radians versus degrees, correct high-fidelity table order\\
+Trim residual in lateral channels & Free beta, aileron and rudder; measured tables are asymmetric\\
+Unstable integral loop & $z=r-y$ sign and gain partition/order; actual actuator feedback\\
+Huge circular error & Required bank $\arctan(V^2/(gR))$ versus the bank limit\\
+Discontinuous rectangle & Fillet joins and nearest-point projection; no instantaneous 90 deg aircraft turn\\
+Different noise run with a new solver & Noise sampling only on controller ticks, deterministic seed\\
+MEX cannot find tables & Working folder \texttt{legacy}; independent model uses absolute data paths\\
+Out-of-grid error & Aerodynamic angle/elevator validity; do not replace with silent extrapolation\\
+Simulink cannot load or start local service & Run in a permitted local MATLAB environment; inspect saved diagnostic logs\\
+Report has old numbers & Regenerate numerical evidence and report source from JSON before compiling\\\bottomrule
+\end{longtable}
+\end{document}

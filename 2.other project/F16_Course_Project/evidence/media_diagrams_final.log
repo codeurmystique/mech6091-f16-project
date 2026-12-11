@@ -1,0 +1,7 @@
+circle video: 20.000 s, 1920 x 1080, 12.000 fps
+rectangle video: 20.000 s, 1920 x 1080, 12.000 fps
+Both flight videos decode correctly: 20 s, 16:9, 12 fps.
+{Error using beautify_models
+The destination port already has a line connection
+} 
+[Warning: Cannot close the model 'F16_Nonlinear_Autopilot' because it has been changed. Use the command 'save_system' to first save the model] 

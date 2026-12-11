@@ -1,0 +1,96 @@
+% Insert below the existing Step 3e section heading in your group report.
+% Requires amsmath, graphicx and booktabs. Figure paths start at the report root.
+\subsection*{Lateral roll-angle hold on the linearized aircraft}
+\label{subsec:roll3e}
+
+\paragraph{Test conditions.}
+The lateral autopilot was evaluated about the high-fidelity (HIFI) wings-level
+trim at \(h_0=10{,}000~\mathrm{ft}\) and \(V_0=600~\mathrm{ft/s}\).
+The initial state and control perturbations were zero. At \(t=1~\mathrm{s}\),
+the commanded bank angle changed from \(0^\circ\) to \(5^\circ\)
+(\(\pi/36~\mathrm{rad}\)). The command was held until \(t=30~\mathrm{s}\).
+The simulation used a fixed-step fourth-order Runge--Kutta solver with a
+\(0.01~\mathrm{s}\) step.
+
+\paragraph{Aircraft and controller.}
+The Step~2d lateral matrices \(A_{\mathrm{lat}}\) and \(B_{\mathrm{lat}}\)
+relate the applied surface increments to the aircraft state derivatives:
+\begin{align}
+ x_{\mathrm{lat}} &=
+ \begin{bmatrix}\Delta\beta & \Delta\phi & \Delta p & \Delta r\end{bmatrix}^{T},
+ &\Delta u &=
+ \begin{bmatrix}\Delta\delta_a & \Delta\delta_r\end{bmatrix}^{T},\\
+ \dot{x}_{\mathrm{lat}} &= A_{\mathrm{lat}}x_{\mathrm{lat}}
+                         + B_{\mathrm{lat}}\Delta u,
+ &\Delta\phi &= C_\phi x_{\mathrm{lat}},\quad C_\phi=\begin{bmatrix}0&1&0&0\end{bmatrix}.
+\end{align}
+Here \(\beta\) is sideslip, \(\phi\) is bank angle, and \(p,r\) are the body
+roll and yaw rates. Angles are in radians, rates in radians per second, and
+the aileron and rudder deflections \(\delta_a,\delta_r\) are in degrees.
+
+The linear--quadratic integral (LQI) controller accumulates the bank-angle
+error in the state \(z\). Its two outputs command the aileron and rudder:
+\begin{equation}
+ \dot z=\phi_{\mathrm{ref}}-C_\phi x_{\mathrm{lat}},\qquad
+ z(0)=0,\qquad
+ \Delta u_{\mathrm{cmd}}=-K_x x_{\mathrm{lat}}-K_i z.
+\end{equation}
+The gains were obtained by applying continuous-time LQR to the aircraft
+augmented with \(z\). Both surface servos were included in the simulation.
+Each maps a commanded increment to an applied increment with transfer
+function \(G_s(s)=20.2/(s+20.2)\). Figure~\ref{fig:roll3e_model} shows
+where the commanded deflections, applied deflections, and aircraft states
+were recorded.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=\linewidth,height=0.21\textheight,keepaspectratio]{figures/step3e_model.png}
+ \caption{Step 3e closed-loop Simulink model. The bank reference and the four
+ lateral states enter the LQI controller. The aircraft receives the two
+ applied surface deflections.}
+ \label{fig:roll3e_model}
+\end{figure}
+
+\ifdefined\StepThreeStandalone\clearpage\fi
+\paragraph{Tracking results.}
+Figure~\ref{fig:roll3e_response} shows the bank response and the surface
+deflections relative to trim. The bank angle reached the commanded value
+with zero measured overshoot. It entered the \(4.9^\circ\) to \(5.1^\circ\)
+settling band \(3.39~\mathrm{s}\) after the command, at simulation time
+\(t=4.39~\mathrm{s}\), and remained inside the band through the end of the run.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.86\linewidth,height=0.32\textheight,keepaspectratio]{figures/step3e_response.png}
+ \caption{Response to the \(5^\circ\) bank step. The upper panel compares
+ commanded and simulated bank. The lower panel shows the applied aileron
+ and rudder increments relative to their trim deflections.}
+ \label{fig:roll3e_response}
+\end{figure}
+
+\begin{table}[htbp]
+ \centering
+ \caption{Linear roll-angle tracking and numerical consistency, Step 3e.}
+ \label{tab:roll3e_metrics}
+ \begin{tabular}{@{}ll@{}}
+ \toprule
+ Quantity & Measured value\\
+ \midrule
+ Rise time (\(0.5^\circ\) to \(4.5^\circ\)) & \(1.8155~\mathrm{s}\)\\
+ Peak overshoot & \(0\%\)\\
+ Settling time (\(\pm 0.1^\circ\), from command onset) & \(3.39~\mathrm{s}\)\\
+ Mean bank error over the final second & \(2.5757\times10^{-14}~\mathrm{deg}\)\\
+ Maximum Simulink--state-space bank difference & \(0.0063522^\circ\)\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+The final-second mean error, computed as \(\phi_{\mathrm{ref}}-\phi\),
+was effectively zero. As a numerical check, the Simulink bank history was
+compared with a separate step-response calculation using the assembled
+closed-loop state matrix, including both servos and the integral state.
+The maximum difference between the two histories was \(0.0063522^\circ\).
+The four-state lateral model treats airspeed as a trim parameter. Airspeed
+variation during the manoeuvre must therefore be evaluated from the nonlinear
+airspeed history in Step~3f.
+

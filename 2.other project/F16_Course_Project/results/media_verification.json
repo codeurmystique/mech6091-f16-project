@@ -1,0 +1,14 @@
+{
+  "circle": {
+    "duration_s": 19.9999166,
+    "width": 1920,
+    "height": 1080,
+    "frame_rate": 12.000004800001919
+  },
+  "rectangle": {
+    "duration_s": 19.9999166,
+    "width": 1920,
+    "height": 1080,
+    "frame_rate": 12.000004800001919
+  }
+}

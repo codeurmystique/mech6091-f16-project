@@ -1,0 +1,32 @@
+{
+  "name": "rectangle",
+  "linear": false,
+  "duration": 580,
+  "altitude_rmse_m": 1.302867167741798,
+  "speed_rmse_ms": 0.14838136606312169,
+  "max_speed_error_ms": 0.47458192612062677,
+  "max_bank_deg": 32.499175152248057,
+  "max_alpha_deg": 6.0778268048914335,
+  "max_beta_deg": 0.43481748397554815,
+  "final_altitude_error_m": -3.5070805806609338,
+  "final_speed_error_ms": -0.42326775357490787,
+  "max_surface_deg": [
+    2.6188596522681511,
+    0.63511024268975269,
+    0.94345892413373389
+  ],
+  "max_surface_rate_degs": [
+    0.0962053753749803,
+    2.9593227048191424,
+    0.28117178375378638
+  ],
+  "max_thrust_lbf": 2594.9147206183247,
+  "min_thrust_lbf": 2101.08661751891,
+  "command_saturation_fraction": 0,
+  "path_rmse_m": 38.71065378781789,
+  "path_max_m": 91.266269884555228,
+  "altitude_settling_s": null,
+  "altitude_overshoot_percent": null,
+  "final_heading_error_deg": null,
+  "heading_rmse_deg": null
+}

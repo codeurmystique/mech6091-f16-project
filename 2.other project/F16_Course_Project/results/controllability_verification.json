@@ -1,0 +1,16 @@
+{
+  "lon": {
+    "raw_power_matrix_rank": 8,
+    "scaled_PBH_rank": 9,
+    "minimum_PBH_singular_value": 0.054582497123935189,
+    "method": "PBH ranks at all open-loop augmented eigenvalues after state/input scaling"
+  },
+  "lat": {
+    "raw_power_matrix_rank": 7,
+    "scaled_PBH_rank": 7,
+    "minimum_PBH_singular_value": 0.29990409721666356,
+    "method": "PBH ranks at all open-loop augmented eigenvalues after state/input scaling"
+  },
+  "controller_gain_max_difference": 0,
+  "status": "PASS"
+}

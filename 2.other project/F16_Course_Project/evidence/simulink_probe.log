@@ -1,0 +1,31 @@
+C:\Program Files\MATLAB\R2022b\toolbox\simulink\blocks\library\simulink.slx
+Error in Connector: Dynamic exception type: class std::runtime_error
+std::exception::what: Did not start the server. Desired port was: 31515. Last error was: Failed to start server: 127.0.0.1:31614
+
+[Warning: Failed to start the web server. This could be because of the Java virtual machine. Restart MATLAB without the flag -NoJVM to fix this.] 
+[> In simulink.toolstrip.internal.resetConfig
+In slCustomizer/refresh
+In slCustomizer.callRefresh
+In slCustomizer>@()slCustomizer.callRefresh()
+In slCustomizer.staticRefresh
+In simulinkrc (line 66)
+In Simulink.start_simulink
+In load_system>i_load_system (line 44)
+In load_system (line 20)] 
+Error in Connector: Dynamic exception type: class std::runtime_error
+std::exception::what: Did not start the server. Desired port was: 31515. Last error was: Failed to start server: 127.0.0.1:31614
+
+[Warning: Failed to start the web server. This could be because of the Java virtual machine. Restart MATLAB without the flag -NoJVM to fix this.] 
+[> In simulink.toolstrip.internal.resetConfig
+In slCustomizer/refresh
+In slCustomizer.callRefresh
+In slCustomizer>@()slCustomizer.callRefresh()
+In slCustomizer.staticRefresh
+In simulinkrc (line 66)
+In Simulink.start_simulink
+In load_system>i_load_system (line 44)
+In load_system (line 20)] 
+Caught "std::exception" Exception message is:
+Dynamic exception type: class std::runtime_error
+std::exception::what: Did not start the server. Desired port was: 31515. Last error was: Failed to start server: 127.0.0.1:31614
+

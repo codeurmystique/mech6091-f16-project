@@ -1,0 +1,3 @@
+Plant,Rise_s,Overshoot_pct,Settling2pct_s,Final1sError_deg,MaxAbsSpeedDeviation_ft_s
+Linear,1.81549472304889,0,3.39,2.57571741713036e-14,NaN
+Nonlinear,1.81539265033468,0.00018693174215656,3.39,-8.99967679401925e-06,1.50442400043687

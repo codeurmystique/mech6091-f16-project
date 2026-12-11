@@ -1,0 +1,32 @@
+{
+  "F16_Linear_Autopilot": {
+    "altitude_max_difference_m": 1.1772634810768067E-6,
+    "speed_max_difference_ms": 7.29720768504194E-8,
+    "bank_max_difference_deg": 2.0653150916949771E-6,
+    "duration_wall_s": 19.0337512
+  },
+  "F16_Nonlinear_Autopilot": {
+    "altitude_max_difference_m": 1.3434078020509332E-6,
+    "speed_max_difference_ms": 8.5103549918130746E-8,
+    "bank_max_difference_deg": 2.147424332364954E-6,
+    "duration_wall_s": 136.4024096
+  },
+  "F16_Russell_Comparison": {
+    "altitude_max_difference_m": 1.3434078020509332E-6,
+    "speed_max_difference_ms": 8.5103549918130746E-8,
+    "bank_max_difference_deg": 2.1474243321661694E-6,
+    "duration_wall_s": 23.7799113
+  },
+  "Circle_Simulink": {
+    "altitude_max_difference_m": 1.2314643594436348E-6,
+    "speed_max_difference_ms": 5.6385809693892952E-8,
+    "bank_max_difference_deg": 1.9241793867559834E-6,
+    "duration_wall_s": 73.9146049
+  },
+  "Rectangle_Simulink": {
+    "altitude_max_difference_m": 1.5491870697587729E-6,
+    "speed_max_difference_ms": 7.1186125751410144E-8,
+    "bank_max_difference_deg": 1.9292703477474507E-6,
+    "duration_wall_s": 121.5754074
+  }
+}

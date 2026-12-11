@@ -1,0 +1,6 @@
+{Error using assert
+Unexpected video duration or dimensions
+
+Error in verify_media (line 5)
+ assert(abs(vr.Duration-20)<.2 && vr.Width==1280 && vr.Height==720,'F16:Video','Unexpected video duration or dimensions');
+} 

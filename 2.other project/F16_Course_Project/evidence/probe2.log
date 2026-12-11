@@ -1,0 +1,16 @@
+Trim diagnostic: exit 1, cost 1.3e-22, residual 3.55e-15 0 9.73e-11 -9.18e-13 -0.000272 -0.0721 5.84e-12 -0.00683 
+{Error using assert
+Trim failed
+
+Error in f16_trim (line 8)
+assert(exitflag>0 && norm(info.residual,inf)<1e-6,'F16:Trim','Trim failed');
+
+Error in setup_project (line 4)
+c=f16_config();[x0,u0,trim]=f16_trim(c);[A,B,jac]=f16_linearize(x0,u0,c);d=f16_design(A,B,x0,u0,c);
+
+Error in probe_design (line 2)
+[c,d]=setup_project();disp(d.Alon);disp(d.Blon);disp(d.Klon);disp(d.Klat);
+
+Error in run (line 91)
+evalin('caller', strcat(script, ';'));
+} 

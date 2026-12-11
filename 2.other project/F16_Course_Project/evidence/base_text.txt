@@ -1,0 +1,404 @@
+PAGE 1
+Mech 6091 – Flight Control 
+System Course Project
+Team Member:
+Bai, Jing
+Cui, Yi
+Wang, Xiaoli
+PAGE 2
+Outline
+1. Linearization of Nonlinear F-16 Model
+2. Longitudinal SAS and Autopilot Design
+3. Lateral SAS and Autopilot Design
+4. Nonlinear Simulation
+5. Conclusion
+PAGE 3
+Linearization of Nonlinear F-16 Model
+Selection of trim condition:
+Altitude = 10000 m
+Speed = 300 m/s
+By running ‘runF16model.m’, the inputs and 
+states of trimmed condition can be calculated.
+PAGE 4
+Linearization of Nonlinear F-16 Model
+Table 2.1 Trim ConditionsTable 2.1 Trim Conditions
+10000 m
+300 m/s
+2.9915 deg
+2.9915 deg
+0.32232
+-2.1068 deg
+pow (power) 20.9313%
+PAGE 5
+Linearization of Nonlinear F-16 Model
+The system include:
+1.Nonlinear aircraft model
+2.Actuators
+Buy running linmod command for the simulink 
+model the state-space matrices of ‘A’, ‘B’, ‘C’, ‘D’ 
+can be derived.
+PAGE 6
+Linearization of Nonlinear F-16 Model
+PAGE 7
+Longitudinal Controllers Design
+Control Diagram
+Aircraft SAS 
+System
+Pitch-Attitude 
+Controller
+Altitude 
+Controller
+Speed 
+Controller
+Speed Command
+Altitude Command
+Pitch Angle
+Altitude
+Speed
+PAGE 8
+Longitudinal Controllers Design
+AircraftActuator
+Kα
+Kq
+Angle of Attack
+Pitch Rate
+PAGE 9
+Longitudinal Controllers Design
+Flying Quality Requirements (MIL-8785C):
+1. Category B is applicable for cruise
+2. In general, Level 1 flying qualities should be 
+compliant throughout the operational flight 
+envelope
+PAGE 10
+Longitudinal Controllers Design
+PAGE 11
+Longitudinal Controllers Design
+-20 -18 -16 -14 -12 -10 -8 -6 -4 -2 0
+-10
+-8
+-6
+-4
+-2
+0
+2
+4
+6
+8
+10
+0.87
+0.94
+0.985
+0.180.360.520.660.780.87
+0.94
+0.985
+2.557.51012.51517.520
+0.180.360.520.660.78
+Root Locus
+Real Axis
+Imaginary Axis
+
+PAGE 12
+Longitudinal Controllers Design
+-25 -20 -15 -10 -5 0 5
+-10
+-8
+-6
+-4
+-2
+0
+2
+4
+6
+8
+10
+0.240.460.640.780.870.93
+0.97
+0.992
+0.240.460.640.780.870.93
+0.97
+0.992
+510152025
+Root Locus
+Real Axis
+Imaginary Axis
+with the natural 
+frequency of 
+3.0693, and 
+damping ratio of 
+0.72
+PAGE 13
+Longitudinal Controllers Design
+PAGE 14
+Longitudinal Controllers Design
+Pitch-Attitude Hold Autopilot Response with 5 
+degree input:
+0 10 20 30 40 50 60
+2.5
+3
+3.5
+4
+4.5
+5
+5.5
+Time (sec)
+Pitch Angle (deg)
+PAGE 15
+Longitudinal Controllers Design
+Stability Margin:
+-150
+-100
+-50
+0
+50
+Magnitude (dB)
+10
+-3
+10
+-2
+10
+-1
+10
+0
+10
+1
+10
+2
+10
+3
+90
+180
+270
+360
+450
+Phase (deg)
+Bode Diagram                                                     
+Gm = 8.29 dB (at 7.42 rad/sec) ,  Pm = 31.5 deg (at 5.46 rad/sec)
+Frequency  (rad/sec)
+PAGE 16
+Longitudinal Controllers Design
+PAGE 17
+Longitudinal Controllers Design
+Altitude-Hold Autopilot Response with 200m 
+Step Input:
+0 100 200 300 400 500 600
+0.995
+1
+1.005
+1.01
+1.015
+1.02
+1.025
+x 10
+4
+Time (sec)
+Altitude (m)
+PAGE 18
+Longitudinal Controllers Design
+Speed-Hold Autopilot Response:
+0 100 200 300 400 500 600
+0
+50
+100
+150
+200
+250
+300
+350
+Time (sec)
+Speed (m/sec)
+Time Series Plot:
+PAGE 19
+Lateral Controllers Design
+Control Diagram
+AircraftActuatorIntegrator
+Roll Angle 
+Command
+Control 
+Gain
+States Feedback
+Roll Angle 
+PAGE 20
+Lateral Controllers Design
+PAGE 21
+Lateral Controllers Design
+PAGE 22
+Lateral Controllers Design
+PAGE 23
+Lateral Controllers Design
+PAGE 24
+Lateral Controllers Design
+Roll Angle Response:
+0 1 2 3 4 5 6 7 8 9 10
+0
+1
+2
+3
+4
+5
+6
+Time (sec)
+Roll Angle (deg)
+PAGE 25
+Lateral Controllers Design
+Observer Structure:
+AircraftActuator
+Observer
+Observer 
+Gain
+Estimated 
+Roll Angle
+Aircraft Roll 
+Angle
+Estimated 
+Aircraft 
+States
+PAGE 26
+Lateral Controllers Design
+PAGE 27
+Lateral Controllers Design
+Observer Response:
+0 2 4 6 8 10 12 14 16 18 20
+-0.4
+-0.2
+0
+0.2
+0.4
+Time (sec)
+Side Slip Angle (deg)
+0 2 4 6 8 10 12 14 16 18 20
+-10
+-5
+0
+5
+Time (sec)
+Yaw Rate (deg/sec)
+0 2 4 6 8 10 12 14 16 18 20
+-5
+0
+5
+Time (sec)
+Aileron Input (deg)
+PAGE 28
+Lateral Controllers Design
+Observer Based LQI Controller Response
+0 1 2 3 4 5 6 7 8 9 10
+0
+1
+2
+3
+4
+5
+6
+Time (sec)
+Roll Angle (deg)
+PAGE 29
+Nonlinear Simulation
+Longitudinal Simulation
+0 100 200 300 400 500 600
+0.99
+0.995
+1
+1.005
+1.01
+1.015
+1.02
+1.025
+x 10
+4
+Time (sec)
+Altitude (m)
+0 100 200 300 400 500 600
+0
+50
+100
+150
+200
+250
+300
+350
+Time (sec)
+Speed (m/sec)
+PAGE 30
+Nonlinear Simulation
+Lateral Simulation: Roll Angle Response
+0 1 2 3 4 5 6 7 8 9 10
+0
+1
+2
+3
+4
+5
+6
+Time (sec)
+Roll Angle (deg)
+PAGE 31
+Nonlinear Simulation
+Lateral Simulation: Trajectory
+-1.5
+-1
+-0.5
+0
+0.5
+1
+1.5
+x 10
+5
+0
+0.5
+1
+1.5
+2
+2.5
+3
+x 10
+5
+9900
+9910
+9920
+9930
+9940
+9950
+9960
+9970
+9980
+9990
+10000
+X distance (m)Y distance (m)
+Altitude (m)
+PAGE 32
+Nonlinear Simulation
+Lateral Simulation: Observer Response
+0 1 2 3 4 5 6 7 8 9 10
+-0.3
+-0.2
+-0.1
+0
+0.1
+0.2
+Time (sec)
+Side Slip Angle (deg)
+0 1 2 3 4 5 6 7 8 9 10
+-0.6
+-0.4
+-0.2
+0
+0.2
+0.4
+0.6
+0.8
+Time (sec)
+Yaw Rate (deg/sec)
+PAGE 33
+Conclusion
+1. The longitudinal SAS and autopilots have been designed 
+based on the linear model using classical control 
+techniques. Each channel has to be tunned to achieve a 
+good response
+2. An observer based LQI controller is designed based on 
+linear model using modern control techniques. The 
+observer and controller show good responses.
+3. In nonlinear simulation, the controller performance 
+deteriorated because of coupled components and 
+nonlinearities. However because of the integral parts of the 
+controllers, the system can still track the commands without 
+steady-state error   

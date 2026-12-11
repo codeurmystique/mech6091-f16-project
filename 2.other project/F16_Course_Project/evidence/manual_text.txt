@@ -1,0 +1,2890 @@
+PAGE 1
+Non-linear F-16 Sim ulation using Sim ulink and 9atlab
+Ric hard S. Russell
+Univ ersit y of 9innesota
+V ersion 1.0 6une 22, 2003
+1
+PAGE 2
+1 What ha v e y ou just do wnloaded?
+5s this a video game? No, this a non-linear F-16 mo del that sim ulates the dynamics of the real
+aircraft. This plan t can sim ulate the resp onse of an actual F-16 using one of t w o mo dels as describ ed
+b y Stev ens and 8ewis [1] and the NASA Rep ort [2]. F rom this po i n t forw ard the mo del describ ed
+b y Stev ens and 8ewis will be referred to as the lo w fidelit y mo del and the mo del describ ed in the
+NASA rep ort will be referred to as the high fidelit y mo del. The uses of these mo dels are limitless.
+But these mo dels will most probably be used b y bo t h no vice and professionals for sim ulation and
+con troller design for the F-16 and related aircraft in an educational setting.
+2 Anatom y of the Non-linear F-16 9o del
+2.1 Bo dy axis
+The bod y axes of F-16 mo del are con v en tional. The x-axis is p ositiv e out the nose of the aircraft.
+The y-axis is p ositiv e out the righ t wing as y ou sit in the co c kpit and face out the fron t of the
+aircraft. The z-axis is p ositiv e normal to the x and y axis and po i n ts v ertically do wn w ard when
+the aircraft is in lev el fligh t. The momen t axes ob ey the righ t hand rule ab out eac h axis. 9omen ts
+ab out the x-, y- and z-axis are lab eled 9 , 8 , and N , resp ectiv ely . The bod y rates ( p , q , and r ) and
+Euler angles ( Ꜷ , /AI , and   ) are also measured p ositiv ely using the righ t-hand rule ab out eac h axis.
+V erify y our understanding of the bod y axes description b y referring to Figure 1.
+C
+M, q
+N, r
+L, p
+x, u
+y, v
+z, w
+Figure 1: F-16 Bo dy axes, (x, y and z). 8 = rolling momen t, 9 = pitc hing momen t, N = y a wing
+momen t, p = roll rate, q = pitc h rate, r = y a w rate.
+2.2 Plan t
+The non-linear F16 mo del has b een constructed using Sim ulink. The functional Sim ulnk mo del is
+sho wn in Figure 2 and the actual Sim ulink mo del is sho wn in Figure 3. As can be seen from Figure
+2, the non-linear plan t of the F-16 requires the four con trols, thirteen states, the leading edge flap
+deflection and a mo del flag as inputs. The plan t will output the t w elv e state deriv ativ es and six other
+states of fligh t. The con trols and leading edge flap are discussed in Section 2.4. The input/output
+states and state deriv ativ es are discussed in Section 2.3.
+2
+PAGE 3
+University of Minnesota / Honeywell
+Date : October 25th, 2002
+Units: lbs.
+Units: deg.
+Units: deg.
+Units: deg.
+fi_flag tells nlplant 
+which Model to use:
+0: Low Fidelity
+1: High Fidelity
+Nonlinear Equations of plant and Aerodynamic Tables :
+− Aircraft Control & Simulation, Stevens & Lewis
+− NASA Techincal Paper 1538 Nguyen et al., 1973
+rad2deg
+T
+Time
+−C−
+Thrust Trim Setting Thrust Saturation
+y_sim
+States
+Scope5
+Scope4
+Scope3
+Scope2
+Scope1
+Scope
+−C−
+Rudder Trim Setting Rudder Saturation
+Out1
+Rudder Disturbance
+statedelta_lef (deg)
+Leading Edge Flap
+d_LF
+LEF deflection
+LEF Saturation
+1
+s
+Integrate 
+F16 State
+Derivatives
+−C−
+Fidelity Flag
+MATLAB
+Function
+F16 nlsim
+nlplant
+−C−
+Elevator Trim Setting Elevator Saturation
+Out1
+Elevator Disturbance
+emuemu
+surfaces
+Control Surface Deflections
+0
+Clock
+−C−
+Aileron Trim Setting Aileron Saturation
+Out1
+Aileron Disturbance
+trim
+dist
+npos   (ft)
+epos   (ft)
+alt   (ft)
+theta   (deg)
+psi  (deg)
+vel   (ft/s)
+alpha(  deg)
+beta  (deg)
+p   (deg/s)
+q   (deg/s)
+r   (deg/s)
+nx (g)
+ny (g)
+nz (g)
+phi   (deg)
+mach
+qbar (lb/ft ft)
+ps (lb/ft ft)
+Figure 2: The functional la y out of the Sim ulink mo del of the F-16 plan t.
+3
+PAGE 4
+Figure 3: Actual la y out of the Sim ulink 9o del of the F-16 plan t.
+4
+PAGE 5
+2.3 States
+The non-linear F-16 plan t requires thirteen state inputs. The thirteen states inputs are: north
+p osition ( npos ), east p osition ( epos ), altitude ( h ), roll angle ( Ꜷ ), pitc h angle ( /AI ), y a w angle (   ),
+total v elo cit y ( V
+t
+), angle of attac k ( /AB ), angle of side-slip ( fi ), roll rate ( p ), pitc h rate ( q ), y a w
+rate( r ), and finally the deflection of the leading edge flap( Æ
+le f
+). The leading edge flap deflection is
+only implemen ted in the high fidelit y mo del. The leading edge flap is describ ed in more detail in
+Section 2.4.
+The output of the plan t are the 12 state deriv ativ es and normalized accelerations in the x , y and
+z directions ( a
+nx
+, a
+ny
+and a
+nz
+, resp ectiv ely), 9ac h n um be r ( 9 ), free-stream dynamic pressure ( /AMq )
+and static pressure ( P
+s
+).
+The initial states of the F-16 constitute the initial conditions of the F-16. And the user can
+input them arbitrarily but, more lik ely , the initial states will be supplied from a trimming routine.
+The trimming routine pac k aged with these non-linear mo dels trims to steady-state fligh t for a giv en
+altitude and v elo cit y . The F-16 can be initially trimmed in steady wings-lev el, turning, pull-up, or
+roll fligh t. After the plan t has tak en one discrete time step the t w elv e input states are found from
+in tegrating the t w elv e output state deriv ativ es.
+The units for eac h states are sho wn in T able 2.3.
+UN5TS
+State P assed to nlplant . Used b y nlplant P assed from nlplant
+npos ft ft ft
+epos ft ft ft
+h ft ft ft
+Ꜷ rad rad rad
+/AI rad rad rad
+  rad rad rad
+V
+t
+ft/s ft/s ft/s
+/AB rad deg rad
+fi rad deg rad
+p rad/s rad/s rad/s
+q rad/s rad/s rad/s
+r rad/s rad/s rad/s
+a
+nx
+N/A g g
+a
+ny
+N/A g g
+a
+nz
+N/A g g
+9 N/A { {
+/AMq N/A lb/ ft
+2
+lb/ ft
+2
+P
+s
+N/A lb/ ft
+2
+lb/ ft
+2
+T able 2.3 The units of the states used in the F-16 mo del.
+2.4 Con trols
+The F-16 mo del allo ws for con trol o v er thrust, elev ator, aileron and rudder. The thrust is measured
+in p ounds. Thrust acts p ositiv ely along the p ositiv e bod y x -axis. P ositiv e thrust causes an increase
+in acceleration along the bod y x -axis. F or the other con trol surfaces a p ositiv e deflection giv es a
+decrease in the bod y rates. A p ositiv e aileron deflection giv es a decrease in the roll rate, p , this
+requires that the righ t aileron deflect do wn w ard and the left aileron deflect up w ard. A p ositiv e
+elev ator deflection results in a decrease in pitc h rate, q , th us elev ator is deflected do wn w ard. And a
+5
+PAGE 6
+p ositiv e deflection of the rudder decreases the y a w rate, r , and can be describ ed as a deflection to
+righ t. The p ositiv e orien tations for eac h con trol surface is sho wn in Figure 4. The maxim um v alues
+and units for eac h con trol input is sho wn in T able 2.4.
+Figure 4: The p ositiv e con trol deflections for the con trol surfaces.
+UN5TS
+Con trol 5nput Used b y nlplant 9in 9ax.
+Thrust lbs. lbs. 1000 19000 lbs.
+Elev ator deg. deg. -25 25 deg.
+Aileron deg. deg. -21.5 21.5 deg.
+Rudder deg. deg. -30 30 deg.
+8eading Edge Flap deg deg 0 25 deg.
+T able 2.4 The con trol input units and maxim um v alues.
+The high fidelit y mo del has an additional con trol surface that allo ws for the F-16 to fly at higher
+angles of attac k. This con trol surface cannot be directly c hanged b y the pilot. 5nstead its deflection
+is go v erned b y the angle of attac k, and the static and dynamic pressures for whic h the F-16 is flying.
+The transfer function that go v erns the leading edge flap deflection is:
+Æ
+le f
+= 1 : 38
+2 s + 7 : 25
+s + 7 : 25
+/AB /A0 9 : 05
+/AMq
+P
+s
++ 1 : 45
+T o see the e/ABect of the leading edge flap it helps to lo ok at the linearized plan t for the F-16 bo t h
+with and without the leading edge flap. The follo wing equation, for _v w as tak en from the linearized
+high fidelit y mo del using the leading edge flap, at an altitude of 15,000 ft. and a v elo cit y of 500 ft/s:
+_v = 0 : 0001 h /A0 3 : 17 /AI /A0 0 : 0133 v + 4 : 837 /AB /A0 0 : 4401 fi /A0 0 : 707 q
+The same equation for the linearized high fidelit y mo del, at the same fligh t condition, but without
+the leading edge flap giv es:
+_v = 0 : 0001 h /A0 3 : 17 /AI /A0 0 : 0131 v /A0 10 : 2070 /AB /A0 0 : 1337 fi /A0 1 : 5837 q
+6
+PAGE 7
+This same equation tak en from the linearized lo w fidelit y mo del, at the same fligh t condition,
+giv es:
+_v = 0 : 0001 h /A0 3 : 17 /AI /A0 0 : 0133 v /A0 7 : 3259 /AB /A0 1 : 1965 q
+The imp ortan t thing to notice from these equations is that when the leading edge flap is used the
+rate of c hange of v elo cit y actually increases with increasing angle of attac k (_ v = ::: +4 : 837 /AB + ::: ).
+Where as without the leading edge flap the v elo cit y decreases with increasing angle of attac k (_ v =
+::: /A0 10 : 207 /AB + ::: ). Whic h is common in most con v en tional aircraft. This reaÆrms that the leading
+edge flap is doing what is supp osed to do. That is, allo wing the F-16 to fly a high angles of attac k.
+2.5 Actuators
+All of the actuators w ere mo deled as first-order lags with a gain (7) and limits on deflection and
+rates. The thrust had a unit y gain and a rate limit of /A6 10 ; 000 lb s = s . The elev ator had a gain
+of 1/0.0495 and rate limits of /A6 60 deg =s . The aileron had a gain of 1/0.0495 and rate limits of
+/A6 80 deg =s . The rudder had a gain of 1/0.0495 and rate limits of /A6 120 deg =s . Finally , the leading
+edge flap had a gain of 1/0.136 and a rate limit of /A6 25 deg =s . The deflection limits can be found in
+Section 2.4.
+2.6 Di/ABerences be t w een the lo w fidelit y and high fidelit y mo del:
+Both mo dels use the same na vigation equations and equations of motion. The na vigation equations
+are tak en from page 81 of Stev ens and 8ewis [1]. The equations that determine the force and momen t
+co eÆcien ts are tak en from pg. 37 - 40 of the NASA Rep ort [2].
+The file that con tains these equations is called nlplant.c . The file can be found in the App endix.
+The file is w ell commen ted and can easily be understo o d b y a no vice C programmer. When lo oking
+through nlplant.c p oin ts of confusion can come on line 214. On this line, the di/ABerence be t w een
+the lo w and high fidelit y mo dels b ecome apparen t. Eac h mo del uses di/ABeren t tables to compute the
+force and momen t co eÆcien ts. The aero dynamic data used to find the force and momen t co eÆcien ts
+is tabulated as a function of angle of attac k, side slip and in some cases elev ator deflection. The
+force and momen t co eÆcien ts are then found b y in terp olating the en tires for a giv en angle of attac k,
+side-slip and elev ator deflection. The v alues in these tables come from exp erimen tal data, p erformed
+in a NASA 8angley wind tunnel.
+The lo w fidelit y aero dynamic data tables come from the app endix of Stev ens and 8ewis and
+the high fidelit y aero dynamic tables from T able 555 of the NASA rep ort. The aero dynamic ta-
+bles for the lo w and high fidelit y mo dels can be found in the files lofi_F16_AeroData.c and
+hifi_F16_AeroData.c , resp ectiv ely .
+The lo w fidelit y mo del represen ts a simpler mo del that do es not include the e/ABects of the leading
+edge flap. There is a complete decoupling be t w een longitudinal and lateral directions. The angle of
+attac k range for the lo w fidelit y mo del is -10 to 45 degrees and the angle of side-slip ranges from -30
+to 30 degrees.
+The high fidelit y mo del includes the e/ABect of the leading edge flap and there is a noticeable
+coupling be t w een the longitudinal and lateral directions m uc h lik e in a real aircraft. The angle of
+attac k range for the high fidelit y mo del is -20 to 90 degrees and the angle of side-slip ranges from
+-30 to 30 degrees.
+7
+PAGE 8
+3 5nstallation 5nstructions:
+1. Unzip the file F16Sim ulation.tar.gz. Using the command:
+>> tar xvfz F16Simulation.tar.gz
+This will create the directory called F16Sim and in it will con tain all the files needed to p erform
+non-linear F-16 sim ulations.
+2. Change in to the F16Sim directory .
+3. Op en 9atlab.
+4. 9ex the file nlplant.c using:
+>> mex nlplant.c
+This will pro duce the file nlplant.mexglx for 8in ux distributions, nlplant.mexsg for silicon
+graphics mac hines, etc. nlplant.c is a script file written in C and m ust be mexed so that it
+can be used in the 9atlab en vironmen t. Chec k to be sure that these files exists.
+5. Begin using the F-16 sim ulation. (See: Using the F-16 Non-8inear 9o del.)
+4 Non-linear F-16 Sim ulation Files
+4.1 F-16 Sim ulation Files (b y filename):
+F16Block.mdl
+This file is the Sim ulink mo del of the F-16. A t the heart of this mo del is the function blo c k
+con taining the function nlplant.c . This function blo c k will execute the file created b y 9atlab's
+mex function called nlplant.* The resulting file (nlplan t.*) has a platform-dep enden t extension, as
+sho wn in the table b elo w:
+sol2, SunOS 5.x .mexsol
+hpux .mexhpux
+hp700 .mexhp7
+ibm rs .mexrs6
+sgi .mexsg
+alpha .mexaxp
+glnx86 .mexglx
+Windo ws .dll
+Y ou can run this mo del directly from Sim ulink if all of the prop er parameters are supplied or
+y ou can use the command runF16Sim in 9atlab. 5t is recommended that y ou use the latter metho d
+b ecause it will trim the F-16 at a giv en altitude and angle of attac k, run the mo del and plot the
+results.
+runF16Sim.m
+8
+PAGE 9
+T o run, t yp e runF16Sim at the 9atlab command line.
+>> runF16Sim
+This file con tains a program that will used F-16 plan t in a non-linear sim ulation. The user
+can input disturbances on an y of the con trol surfaces. The program runs the sim ulation using the
+Sim ulink mo del blo c k named F16Block.mdl .
+What the program will do:
+When executed the program will prompt the user whic h mo del to run. 5t will then ask the user
+at what conditions (altitude and v elo cit y) the F-16 should be trimmed. The user also has the option
+to create disturbances on the an y of the con trol surfaces. The sim ulation will be carried out and the
+results will be plotted and sa v ed to a text file, of the form:
+ele_*ail_*rud_*[hifi or lofi]model_alt*_vel*.txt .
+trim_F16.m
+The function used to trim the F-16 at a giv en steady-state fligh t condition with sp ecified initial
+altitude and v elo cit y . This function minimizes the cost function created b y trimfun.m b y v arying
+the free parameters from the initial condition supplied b y the user. The free parameters are thrust,
+elev ator, rudder and aileron deflections and angle of attac k. The initial guess to the trim fligh t
+condition is critical to finding an equilibrium po i n t at the sp ecified altitude and v elo cit y . All of
+the programs supplied with the do wnload use the same initial guess. This initial guess is 5000 lbs.
+of thrust, an elev ator setting of -0.09 degree, an angle of attac k 8.49 degrees, rudder deflection of
+-0.01 degree and aileron deflection of 0.01 degree. These v alues o/ABer a go o d starting p oin t and it
+allo ws trim_F16 to con v erge to a trim po i n t relativ ely quic kly in most situations. 5n fact, all of the
+situations tried b y the author of this man ual using these initial guesses, an equilibrium p oin t w as
+found. 5f y ou are trying to trim the F-16 at extreme fligh t conditions, these v alues ma y or ma y not
+need to be c hanged. Note: 5f the v alues for an y of the initial conditions need to be c hanged, they
+can in runF16Sim.m or run85NF16sim.m.
+The steady-state fligh t conditions and definitions are:
+Steady Wings-8ev el Fligh t. Ꜷ ,
+_
+Ꜷ ,
+_
+/AI ,
+_
+  /AH 0
+Steady T urning Fligh t
+_
+Ꜷ ,
+_
+/AI /AH 0
+_
+  = turn rate
+Steady Pull-Up Ꜷ ,
+_
+Ꜷ ,
+_
+  /AH 0
+_
+/AI = pull-up rate
+Steady Roll
+_
+/AI ,
+_
+  /AH 0
+_
+Ꜷ = roll rate
+F or all fligh t conditions:
+_
+P ,
+_
+Q ,
+_
+R ,
+_
+U ,
+_
+V ,
+_
+W (or
+_
+V
+T
+, _/AB ,
+_
+fi /AH 0)
+trimfun.m
+A function called b y trim_F16 , that creates the cost function that is to be minimized b y 9atlab's
+function fminsearch . fminsearch tries to find v alues for the free parameters giv en b y trim_F16
+using an iterativ e tec hnique that p erturbs eac h free parameter un til all of the state deriv ativ es are
+minimized. The cost function is giv en in the follo wing equation:
+cost = 5
+_
+h
+2
++ W
+Ꜷ
+_
+Ꜷ
+2
++ W
+/AI
+_
+/AI
+2
++ W
+ 
+_
+ 
+2
++ 2 _v
+tot
+2
++ 10 _/AB
+2
++ 10
+_
+fi
+2
++ 10 _p
+2
++ 10 _ q
+2
++ 10 _ r
+2
+(1)
+where:
+W
+Ꜷ
+= w eigh t of Ꜷ in cost function.
+W
+/AI
+= w eigh t of /AI in cost function.
+W
+ 
+= w eigh t of   in cost function.
+9
+PAGE 10
+W
+Ꜷ
+, W
+/AI
+, W
+ 
+will ha v e v alues of 10 for steady lev el fligh t. But,
+W
+Ꜷ
+= 0, when trimming for steady roll fligh t.
+W
+/AI
+= 0, when trimming steady for pull-up fligh t.
+W
+ 
+= 0, when trim-min for steady turning fligh t.
+nlplant.c
+This script C-file, the heart of the F-16 sim ulation, con tains all of the equations that go v ern the
+dynamics of the F-16 (ie., the equations of motion, na vigation equations, etc).
+lofi_F16_AeroData.c
+Con tains all of the functions called b y nlplant.c to determine the aero dynamic data from it
+tabular form for the lo w fidelit y mo del.
+hifi_F16_AeroData.c
+Con tains all of the functions called b y nlplant.c to determine the aero dynamic data from it
+tabular form for the high fidelit y mo del.
+mexndinterp.c
+Creates the C functions suc h as interpn and linear5nterpolate that allo ws the script file
+nlplant.c to quic kly in terp olate the lo w and high fidelit y aero dynamic tables.
+85N_F16Block.mdl
+Sim ulink mo del for the lo w and high fidelit y mo del used b y run85NF16 to linearize the mo del.
+This mo del con tains saturation blo c ks that ma y a/ABect the linearization pro cess.
+run85NF16sim.m
+T o run, t yp e run85NF16sim at 9atlab's command line.
+>> run85NF16sim
+What the program will do:
+When executed run85NF16sim.m will linearize the high fidelit y and lo w fidelit y mo dels using the
+Sim ulink mo del, 85N_F16Block.mdl . Then in a similar fashion as runF16sim it will then prompt
+the user to en ter the trim conditions (altitude and v elo cit y) for the F-16 sim ulation. The user can
+create disturbances on the an y of the con trol surfaces. T o see the trimmed be h a vior of the answ er
+no ('n') otherwise en ter a deflection, in degrees, at the appropriate prompt for eac h con trol surface.
+The sim ulation will be carried out for the linear mo del and the results will be sa v ed to a text file.
+The function will lo ok for an y files that ha v e b een created at this fligh t condition and plot all of the
+a v ailable results, bo t h linear and nonlinear, on a single plot.
+FindF16Dynamics.m
+When executed FindF16Dynamics.m will linearize bo t h the high fidelit y and lo w fidelit y mo dels,
+creating a linear time-in v arian t (8 T5) mo del for the F-16 aircraft. 5t will then break up the 8 T5
+mo del in to the longitudinal and lateral directional mo des, find the po l e s and corresp onding damping
+ratio and natural frequency for eac h mo de, create p ole-zero map, and create a Bo de plot of eac h of
+the states with resp ect to a giv en con trol surface and thrust. Requires: /AM -Syn thesis T o olb o x.
+5f after y ou ha v e used the F-16 Sim ulation, y ou dev elop a program that y ou find to be particu-
+larly useful and y ou think it should be included with the do wnload. Please send the program with
+a description to F16Sim@aem.umn.edu and w e will try to include it.
+10
+PAGE 11
+5 Using the Non-linear F-16 9o del:
+The F-16 9o del can ha v e a lot of uses. 5t can be used for educational purp oses to teac h basic
+concepts of aircraft sim ulation and con troller design.
+Curren t uses for the non-linear F-16 plan t included with this do wnload include:
+1. Use of the non-linear mo del directly to see the resp onse of the F-16 to di/ABeren t con trol inputs.
+2. 8inearizing the non-linear F-16 plan t so that classical and mo dern metho ds of con trol design
+can be applied. These metho ds include: ro ot-lo cus, Bo de plots, etc.
+3. 8inearizing the non-linear F-16 plan t and use it to analyze the longitudinal and lateral direc-
+tional dynamics of the F-16.
+Please let us kno w what y ou ha v e used the F-16 9o del for b y sending an email to F16Sim@aem.umn.edu .
+5.1 Using the Non-linear F-16 mo del directly:
+Y ou can run the F-16 9o del directly in Sim ulink or use runF16Sim in 9atlab. W e will co v er ho w
+to run the sim ulation through use of the runF16Sim command. But once y ou are familiar with ho w
+runF16Sim w orks, it will not be to o hard to run the mo del from Sim ulink.
+Using runF16Sim:
+1. A t 9atlab's command-line t yp e, runF16Sim.
+>> runF16Sim
+2. The program will prompt y ou en ter whic h mo del y ou w ould lik e to use in the sim ulation.
+Please select the mo del b y en tering a 1 or 2 at the appropriate prompt. 5f y ou need help
+selecting whic h one to c ho ose please see the Section 2.6.
+F or y our first time: Please run the lo w fidelit y sim ulation b y en tering 1. This will help
+y ou to feel more comfortable with the program in terface and it results. Y ou can also use it to
+v erify that the program w orks correctly on y ou computer.
+3. The program will prompt y ou to c ho ose an altitude and v elo cit y . The program will then trim
+the F-16 at this fligh t condition. Before y ou en ter the trim condition the program will displa y
+acceptable v alues for all of the sim ulation parameters. The program giv e the follo wing table
+of acceptable parameters as sho wn be l o w:
+Accpetable values for flight condition parameters are:
+9odel
+Variable 8OF5 45F5
+Units 9in 9ax 9in 9ax
+Altitude: ft 5000 40000 5000 40000
+AOA deg -10 45 -10 90
+Thrust lbs 1000 19000 1000 19000
+Elevator deg -25.0 25.0 -25.0 25.0
+11
+PAGE 12
+Aileron deg -21.5 21.5 -21.5 21.5
+Rudder deg -30 30 -30 30
+Velocity ft/s 300 900 300 900
+The flight condition you choose will be used to trim the F16.
+Note: The trim routine will trim to the desired
+altitude and velocity. All other parameters
+will be varied until level flight is achieved.
+You may need to view the results of the simulation
+and retrim accordingly.
+F or y our first time: Use v alues of 15,000 ft for the altitude and 500 ft/s for the v elo cit y .
+Enter the altitude for the simulation (ft): 15000
+Enter the velocity for the simulation (ft/s): 500
+4. The program will ask y ou if y ou w ould lik e to create a disturbance on an y of the con trol
+surfaces. The con trol surfaces include: the elev ator, ailerons and rudder. 5f y ou w ould lik e to
+see the trimmed b eha vior of the F-16 at the fligh t condition y ou ha v e c hosen simply t yp e 'n'.
+Otherwise, answ er 'y' to create a disturbance on an y or all of the con trol surfaces. Deflection
+of the con trol surfaces are measured in degrees. F or a sign con v en tion of the con trol surfaces
+please see Section 2.4. The default disturbance is a doublet added to the trim deflection of the
+con trol surface. Please see the Sim ulink mo del, F16Block for further details or to c hange the
+t yp e of disturbance.
+F or y our first time: En ter a 5 degree elev ator deflection as sho wn b elo w.
+Would you like to create a disturbance on a surface (y/n): y
+Enter the elevator disturbance deflection (deg) : 5
+Enter the aileron disturbance deflection (deg) : 0
+Enter the rudder disturbance deflection (deg) : 0
+5. The program will then execute the function trim_F16 . Y ou will be prompted b y trim_F16 to
+en ter the desired steady-state fligh t condition.
+At what flight condition would you like to trim the F-16?
+1. Steady Wings-8evel Flight.
+2. Steady Turning Flight.
+3. Steady Pull-Up Flight.
+4. Steady Roll Flight.
+Your Selection:
+F or y our first time: T rim the F-16 at steady wings-lev el fligh t b y en tering 1.
+trim_F16 tries to find an equilibrium po i n t b y minimizing the cost function describ ed b y
+Equation 1. 5t do es this b y v arying the thrust and the di/ABeren t con trol surfaces un til the
+deriv ativ es are zero. After iterating a few times the trim routine will exit b ecause the maxim um
+n um be r of iterations has be e n reac hed or the cost has con v erged. Up on exiting, it will sho w
+y ou its curren t v alues for the cost, con trols and angle of attac k. The results will be displa y ed
+as sho wn be l o w:
+12
+PAGE 13
+Trim Values and Cost:
+cost = XXXe-XX
+thrust = XX.XX lb
+elev = X.XXX deg
+ail = X.XXX deg
+rud = X.XXX deg
+alpha = X.XXX deg
+d8EF = X.XXX deg
+Vel. = XXX ft/s
+Continue trim rountine iterations? (y/n):
+5t is at this p oin t y ou m ust decide whether or not to con tin ue iterating. What are y ou lo oking
+to do? Y ou w ould lik e to minimize the cost function. 5f y ou ac hiev e v alues for the cost on the
+order of 10e-29 and 10e-6 for the lo w and high fidelit y mo del, resp ectiv ely , y ou can consider
+the F-16 trim. Otherwise y ou m ust con tin ue iterating un til the cost con v erges to a tolerable
+v alue. 5f the cost do es not con v erge then the initial conditions need to be adjusted. 5t usually
+tak es t w o iterations for an appropriate trim setting to be found. En ter 'y' to con tin ue iterating
+or 'n' when the results are satisfactory .
+F or y our first time: Confirm that y our results are similar to those sho wn be l o w then en ter
+'y' Note: These results w ere obtained using 9atlab 6.5 running 8in ux. Results ma y v ary from
+platform to platform, but they should still be v ery similar.
+Trim Values and Cost:
+cost = 5.5386e-29
+thrust = 2120.6214 lb
+elev = -2.4607 deg
+ail = 1.8644e-15 deg
+rud = 3.6479e-14 deg
+alpha = 4.4655 deg
+d8EF = 0 deg
+Vel. = 500ft/s
+Continue trim rountine iterations? (y/n): y
+Y ou should no w see:
+Trim Values and Cost:
+cost = 5.444e-29
+thrust = 2120.6214 lb
+elev = -2.4607 deg
+ail = 1.9576e-15 deg
+rud = 3.6479e-14 deg
+alpha = 4.4655 deg
+d8EF = 0 deg
+Vel. = 500ft/s
+Continue trim rountine iterations? (y/n):
+13
+PAGE 14
+Notice that the cost function did not c hange, this means that the trim settings ha v e be e n
+found.
+Note: When using the lo w fidelit y mo del the cost function will con tin ue to decrease un til the
+aileron and rudder settings ha v e reac h zero. This o ccurs due to the lac k of coupling be t w een the
+longitudinal and lateral mo des of this mo del. Th us, if a reasonable v alue of the cost function
+has be e n reac hed simply answ er 'n'. The results will not be a/ABected.
+So, en ter 'n' at the prompt.
+cost = 5.444e-29
+thrust = 2120.6214 lb
+elev = -2.4607 deg
+ail = 1.9576e-15 deg
+rud = 3.6479e-14 deg
+alpha = 4.4655 deg
+d8EF = 0 deg
+Vel. = 500ft/s
+Continue trim rountine iterations? (y/n): n
+6. The sim ulation is no w running.
+7. The sim ulation will ask if y ou w ould lik e the results to be plotted. F or y our first time:
+Answ er y es b y t yping y at the prompt.
+8. The sim ulation should pro duce the results sho wn in the Figures 5 - 8 All plots can be found in
+the App endix in a m uc h larger format. T o get the results for b oth the lofi and the hifi mo del
+follo ws steps 1-7 using the hifi mo del. This means at step 2 c ho ose the hifi mo del b y en tering
+2 instead of 1.
+14
+PAGE 15
+0 5 10 15 20 25 30
+2108
+2110
+2112
+2114
+2116
+2118
+2120
+2122del Thrust
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 5 10 15 20 25 30
+−8
+−6
+−4
+−2
+0
+2
+4
+del Elevator
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 5 10 15 20 25 30
+−0.1
+−0.08
+−0.06
+−0.04
+−0.02
+0
+del Aileorn
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 5 10 15 20 25 30
+0
+0.02
+0.04
+0.06
+0.08
+0.1
+del Rudder
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+Figure 5: The con trol input, a 5 degree elev ator doublet, to the lo w fidelit y mo del (solid blue line)
+and the high fidelit y (dashed green line) F-16 mo del at trim altitude of 15,000 ft and trim v elo cit y
+of 500 ft/s.
+0 10 20 30
+0
+2000
+4000
+6000
+8000
+10000
+12000
+14000
+16000North Pos.
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−500
+0
+500
+1000
+1500
+2000
+2500
+3000East Pos.
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+1.2
+1.25
+1.3
+1.35
+1.4
+1.45
+1.5
+1.55
+x 10
+4
+Altitude ft
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 10 20 30
+0
+2
+4
+6
+8
+10
+12
+14
+16PHI (degrees)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 10 20 30
+−40
+−30
+−20
+−10
+0
+10
+THETA (degrees)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 10 20 30
+−5
+0
+5
+10
+15
+20
+25PSI (degrees)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+Figure 6: The lo w fidelit y mo del (solid blue line) and the high fidelit y (dashed green line) F-16
+mo del resp onse to a 5 degree elev ator doublet at 15,000 ft and v elo cit y of 500 ft/s.
+15
+PAGE 16
+0 10 20 30
+460
+480
+500
+520
+540
+560
+580
+600Velocity (ft/s)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 10 20 30
+−20
+−15
+−10
+−5
+0
+5
+10
+15
+20
+25
+Angle of Attack (degrees)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 10 20 30
+−1.5
+−1
+−0.5
+0
+0.5
+1
+1.5
+Side Slip (degrees)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 10 20 30
+−15
+−10
+−5
+0
+5
+10
+15
+Roll Rate (deg/s)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 10 20 30
+−30
+−20
+−10
+0
+10
+20
+30
+Pitch Rate (deg/s)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+0 10 20 30
+−4
+−3
+−2
+−1
+0
+1
+2
+3
+Yaw Rate (deg/s)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+Figure 7: The lo w fidelit y mo del (solid blue line) and the high fidelit y (dashed green line) F-16
+mo del resp onse to a 5 degree elev ator doublet at 15,000 ft and v elo cit y of 500 ft/s. Con tin ued.
+0 10 20 30
+−0.1
+0
+0.1
+0.2
+0.3
+0.4
+0.5
+0.6
+acc x
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−0.1
+−0.08
+−0.06
+−0.04
+−0.02
+0
+0.02
+0.04
+0.06
+0.08
+acc y
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−4
+−3
+−2
+−1
+0
+1
+2
+3
+4
+5
+acc z
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+0.44
+0.46
+0.48
+0.5
+0.52
+0.54
+0.56
+0.58Mach
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+160
+180
+200
+220
+240
+260
+280
+300q bar)
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+1180
+1200
+1220
+1240
+1260
+1280
+1300
+1320
+1340ps
+Time (sec)
+Trimed at Velocity = 500.0 
+ Alt. = 15000.0
+Figure 8: The lo w fidelit y mo del (solid blue line) and the high fidelit y (dashed green line) F-16
+mo del resp onse to a 5 degree elev ator doublet at 15,000 ft and v elo cit y of 500 ft/s. Con tin ued.
+16
+PAGE 17
+5.2 8inearizing the non-linear F-16 plan t
+The non-linear F-16 plan t can be linearized. The linearized mo del can be used in sim ulation or be
+used for con trol design. A linearized mo del allo ws classical and mo dern metho ds of con trol design
+to be applied. run85NF16Sim will linearize the F-16 mo del and write the state-space matrices to a
+file for later use. 5t will also run a sim ulation using the linearized mo del. 5f non-linear sim ulation
+files exist then run85NF16Sim will graph all of the results on one plot.
+Using run85NF16Sim :
+1. A t 9atlab's command-line t yp e, runF16Sim.
+>> run85NF16Sim
+2. The program will prompt y ou to c ho ose an altitude and v elo cit y that the sim ulation to be g i n .
+5t will then trim the F-16 at this condition.
+Accpetable values for flight condition parameters are:
+9odel
+Variable 8OF5 45F5
+Units 9in 9ax 9in 9ax
+Altitude: ft 5000 40000 5000 40000
+AOA deg -10 45 -10 90
+Thrust lbs 1000 19000 1000 19000
+Elevator deg -25.0 25.0 -25.0 25.0
+Aileron deg -21.5 21.5 -21.5 21.5
+Rudder deg -30 30 -30 30
+Velocity ft/s 300 900 300 900
+F or y our first time: Use v alues of 15,000 ft for the altitude and 500 ft/s for the v elo cit y .
+Enter the altitude for the simulation (ft) : 15000
+Enter the velocity for the simulation (ft/s): 500
+3. As with runF16Sim , run85NF16Sim will then execute the function trim_F16 for b oth the lo w
+fidelit y and high fidelit y mo dels. First, y ou will be prompted b y trim_F16 to en ter the desired
+steady-state fligh t condition for the high fidelit y mo del.
+Trimming 4igh Fidelity 9odel:
+At what flight condition would you like to trim the F-16?
+1. Steady Wings-8evel Flight.
+2. Steady Turning Flight.
+3. Steady Pull-Up Flight.
+4. Steady Roll Flight.
+Your Selection:
+17
+PAGE 18
+F or y our first time: T rim the F-16 at steady wings-lev el fligh t b y en tering 1 for b oth the
+lo w and high fidelit y trim conditions.
+This program tries to find an equilibrium po i n t b y minimizing the cost function. The cost
+function is minimized b y v arying the thrust and the di/ABeren t con trol surfaces un til the deriv a-
+tiv es ha v e gone to zero. After iterating a few times the trim routine will sho w y ou where it is
+at b y displa ying the follo wing results follo w ed b y a prompt of whether or not to con tin ue:
+Trim Values and Cost:
+cost = XXXe-XX
+thrust = XX.XX lb
+elev = X.XXX deg
+ail = X.XXX deg
+rud = X.XXX deg
+alpha = X.XXX deg
+d8EF = X.XXX deg
+Vel. = XXX ft/s
+Continue trim rountine iterations? (y/n):
+What are y ou lo oking for at this po i n t? Y ou w ould lik e to minimize the cost function. V alues
+on the order of 10e-29 and 10e-6 are common for the lo w and high fidelit y mo del. 5t usually
+tak es to w iterations for an appropriate trim setting to be found. En ter 'y' to con tin ue iterating
+or 'n' when the results are satisfactory .
+F or y our first time: F ollo w the same instructions of runF16Sim instruction set 5 for bo t h
+the high fidelit y and lo w fidelit y mo del.
+4. The program will ask y ou if y ou w ould lik e to create a disturbance on an y of the con trol
+surfaces. The con trol surfaces include: the elev ator, ailerons and rudder. 5f y ou lik e to see
+the trimmed b eha vior of the F-16 at the fligh t condition y ou ha v e c hosen simply t yp e 'n'.
+Otherwise, answ er 'y' to create a disturbance on an y or all of the con trol surfaces. The
+disturbance is a doublet added to the trim deflection of the con trol surface. Please see the
+Sim ulink mo del, SS_F16Block . F or y our first run through en ter the follo wing:
+Would you like to create a disturbance on a surface (y/n): y
+Enter the elevator disturbance deflection (deg): 5
+Enter the aileron disturbance deflection (deg): 0
+Enter the rudder disturbance deflection (deg): 0
+5. The sim ulation is no w running.
+6. The sim ulation will ask if y ou w ould lik e the results to be plotted. F or y our first time:
+Answ er y es b y t yping y at the prompt.
+7. The sim ulation should pro duce the results sho wn in Figure 9 - Figure 12.
+18
+PAGE 19
+0 5 10 15 20 25 30
+2108
+2110
+2112
+2114
+2116
+2118
+2120
+2122Thrust
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 5 10 15 20 25 30
+−8
+−6
+−4
+−2
+0
+2
+4
+Del Elevator
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 5 10 15 20 25 30
+−0.1
+−0.08
+−0.06
+−0.04
+−0.02
+0
+Del Aileron
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 5 10 15 20 25 30
+0
+0.02
+0.04
+0.06
+0.08
+0.1
+Del Rudder
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+Figure 9: The con trol input, a 5 degree elev ator doublet, to the linearized F-16 mo del at 15,000 ft
+and v elo cit y of 500 ft/s.
+0 10 20 30
+0
+2000
+4000
+6000
+8000
+10000
+12000
+14000
+16000North Pos.
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−500
+0
+500
+1000
+1500
+2000
+2500
+3000East Pos.
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+1.2
+1.25
+1.3
+1.35
+1.4
+1.45
+1.5
+1.55
+x 10
+4
+Altitude ft
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−2
+0
+2
+4
+6
+8
+10
+12
+14
+16PHI (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−40
+−30
+−20
+−10
+0
+10
+20
+THETA (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−5
+0
+5
+10
+15
+20
+25PSI (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+Figure 10: Comparison of linearized F-16 mo del resp onse (lo w and high fidelit y) to lo w fidelit y mo del
+resp onse when a 5 degree doublet is applied to the elev ator at 15,000 ft and v elo cit y of 500 ft/s.
+19
+PAGE 20
+0 10 20 30
+460
+480
+500
+520
+540
+560
+580
+600Velocity (ft/s)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−20
+−15
+−10
+−5
+0
+5
+10
+15
+20
+25
+Angle of Attack (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−1.5
+−1
+−0.5
+0
+0.5
+1
+1.5
+Side Slip (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−15
+−10
+−5
+0
+5
+10
+15
+Roll Rate (deg/s)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−30
+−20
+−10
+0
+10
+20
+30
+Pitch Rate (deg/s)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−4
+−3
+−2
+−1
+0
+1
+2
+3
+Yaw Rate (deg/s)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+Figure 11: Comparison of linearized F-16 mo del resp onse (lo w and high fidelit y) to lo w fidelit y mo del
+resp onse when a 5 degree doublet is applied to the elev ator at 15,000 ft and v elo cit y of 500 ft/s.
+Con tin ued.
+0 10 20 30
+−500
+0
+500
+1000
+1500
+2000
+2500acc x
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−2.5
+−2
+−1.5
+−1
+−0.5
+0
+0.5
+acc y
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−4
+−3
+−2
+−1
+0
+1
+2
+3
+4
+5
+acc z
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−0.1
+0
+0.1
+0.2
+0.3
+0.4
+0.5
+0.6
+Mach
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+0
+50
+100
+150
+200
+250
+300q bar)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+0 10 20 30
+−200
+0
+200
+400
+600
+800
+1000
+1200
+1400ps
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+Figure 12: Comparison of linearized F-16 mo del resp onse (lo w and high fidelit y) to lo w fidelit y mo del
+resp onse when a 5 degree doublet is applied to the elev ator at 15,000 ft and v elo cit y of 500 ft/s.
+Con tin ued.
+20
+PAGE 21
+5.3 Analyzing the longitudinal and lateral directional mo des of the F16.
+FindF16Dynamics will linearize the en tire F-16 mo del, it will then extract the longitudinal and
+lateral directional mo des. FindF16Dynamics will then giv e a p ole-zero mapping of the longitudinal
+and lateral directional state space mo dels. Bo de plots of eac h state to a con trol surface will also be
+displa y ed.
+Using FindF16Dynamics:
+1. A t the command-line t yp e:
+>> FindF16Dynamics
+2. Y ou will be ask ed to en ter an altitude and v elo cit y for whic h y ou w ould lik e the non-linear
+mo del to be linearized ab out.
+F or y our first time: Use an altitude of 15,000 ft and a v elo cit y of 500 ft/s.
+Enter the altitude for the simulation (ft) : 15000
+Enter the velocity for the simulation (ft/s): 500
+3. Y ou will then ha v e to trim the aircraft in a similar fashion as for runF16Sim and run85NF16 ,
+for b oth the lo w and high fidelit y mo dels. Please consult instruction set 5 of runF16Sim .
+4. FindF16Dynamics will then output the linear time in v arian t state-space matrices for the high
+fidelit y mo del.
+FindF16Dynamics will giv e the state-space matrices ( A , B , C and D ) for bo t h the longitudinal
+and lateral directions. The states for the longitudinal mo des are altitude, pitc h angle, magni-
+tude of the total v elo cit y , angle of attac k and pitc h rate. The con trol inputs are thrust and
+elev ator deflection.
+Units: F or the follo wing state-space matrices, all angles and rotations are giv en in degrees.
+All measures for distance are giv en in feet and time is giv en in seconds.
+The longitudinal state-space matrices, giv en b y FindF16Dynamics , will be of the form:
+2
+6
+6
+6
+6
+6
+6
+6
+6
+4
+_
+h
+_
+/AI
+_v
+_/AB
+_q
+_
+Æ
+t
+_
+Æ
+e
+3
+7
+7
+7
+7
+7
+7
+7
+7
+5
+= A
+2
+6
+6
+6
+6
+6
+6
+6
+6
+4
+h
+/AI
+v
+/AB
+q
+Æ
+t
+Æ
+e
+3
+7
+7
+7
+7
+7
+7
+7
+7
+5
++ B
+/AK
+Æ
+t
+Æ
+e
+/AL
+2
+6
+6
+6
+6
+4
+h
+/AI
+v
+/AB
+q
+3
+7
+7
+7
+7
+5
+= C
+2
+6
+6
+6
+6
+4
+h
+/AI
+v
+/AB
+q
+3
+7
+7
+7
+7
+5
++ D
+/AK
+Æ
+t
+Æ
+e
+/AL
+21
+PAGE 22
+The lateral directional states are roll angle, y a w angle, magnitude of the total v elo cit y , side-slip
+angle, roll rate and y a w rate. The inputs for this direction are thrust, aileron deflection and
+rudder deflection.
+The lateral state-space matrices ( A , B , C and D ) will be of the form:
+2
+6
+6
+6
+6
+6
+6
+6
+6
+6
+6
+6
+6
+6
+4
+_
+Ꜷ
+_
+ 
+_v
+_
+fi
+_p
+_r
+_
+Æ
+t
+_
+Æ
+a
+_
+Æ
+r
+3
+7
+7
+7
+7
+7
+7
+7
+7
+7
+7
+7
+7
+7
+5
+= A
+2
+6
+6
+6
+6
+6
+6
+6
+6
+6
+6
+6
+6
+4
+Ꜷ
+ 
+v
+fi
+p
+r
+Æ
+t
+Æ
+a
+Æ
+r
+3
+7
+7
+7
+7
+7
+7
+7
+7
+7
+7
+7
+7
+5
++ B
+2
+4
+Æ
+t
+Æ
+a
+Æ
+r
+3
+5
+2
+6
+6
+6
+6
+6
+6
+4
+Ꜷ
+ 
+v
+fi
+p
+r
+3
+7
+7
+7
+7
+7
+7
+5
+= C
+2
+6
+6
+6
+6
+6
+6
+4
+Ꜷ
+ 
+v
+fi
+p
+r
+3
+7
+7
+7
+7
+7
+7
+5
++ D
+2
+4
+Æ
+t
+Æ
+a
+Æ
+r
+3
+5
+The results sho wn be l o w are for an altitude of 15000 ft and a v elo cit y of 500 ft/s:
+For 45F5 9odel:
+8ongitudal Direction:
+A =
+0.000e+00 5.000e+02 3.553e-10 -5.000e+02 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 1.000e-00 0.000e+00 0.000e+00
+1.074e-04 -3.217e+01 -1.321e-02 -2.669e+00 -1.186e+00 1.565e-03 3.870e-02
+2.076e-06 -3.681e-13 -2.552e-04 -6.761e-01 9.392e-01 -2.480e-07 -1.437e-03
+9.632e-12 0.000e+00 -1.184e-09 -5.757e-01 -8.741e-01 0.000e+00 -1.188e-01
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -1.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -2.020e+01
+B =
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+1.000e-00 0.000e+00
+0.000e+00 2.020e+01
+C =
+1.000e-00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 1.000e-00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00
+D =
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+real imaginary frequency damping
+22
+PAGE 23
+1.4544e-07 0.0000e+00 1.4544e-07 -1.0000e+00
+-3.5809e-03 -6.8349e-02 6.8442e-02 5.2320e-02
+-3.5809e-03 6.8349e-02 6.8442e-02 5.2320e-02
+-1.0000e+00 0.0000e+00 1.0000e+00 1.0000e+00
+-7.7811e-01 -7.2880e-01 1.0661e+00 7.2986e-01
+-7.7811e-01 7.2880e-01 1.0661e+00 7.2986e-01
+-2.0200e+01 0.0000e+00 2.0200e+01 1.0000e+00
+8ateral Direaction:
+A =
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 1.000e-00 7.924e-02 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 1.003e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 -1.321e-02 -2.872e-01 0.000e+00 0.000e+00 1.565e-03 0.000e+00 0.000e+00
+6.414e-02 0.000e+00 -1.695e-06 -1.868e-01 7.946e-02 -9.918e-01 0.000e+00 2.026e-04 5.394e-04
+0.000e+00 0.000e+00 2.722e-10 -2.277e+01 -2.236e+00 5.459e-01 0.000e+00 -4.310e-01 8.115e-02
+0.000e+00 0.000e+00 -4.475e-08 4.854e+00 -4.181e-02 -3.146e-01 0.000e+00 -1.797e-02 -4.036e-02
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -1.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -2.020e+01 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -2.020e+01
+B =
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+1.000e-00 0.000e+00 0.000e+00
+0.000e+00 2.020e+01 0.000e+00
+0.000e+00 0.000e+00 2.020e+01
+C =
+5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 1.000e-00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00
+D =
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+real imaginary frequency damping
+-3.9248e-16 0.0000e+00 3.9248e-16 1.0000e+00
+-1.3206e-02 0.0000e+00 1.3206e-02 1.0000e+00
+-1.6981e-02 0.0000e+00 1.6981e-02 1.0000e+00
+-1.0000e+00 0.0000e+00 1.0000e+00 1.0000e+00
+-2.0905e+00 0.0000e+00 2.0905e+00 1.0000e+00
+-3.1526e-01 -2.5225e+00 2.5422e+00 1.2401e-01
+-3.1526e-01 2.5225e+00 2.5422e+00 1.2401e-01
+-2.0200e+01 0.0000e+00 2.0200e+01 1.0000e+00
+-2.0200e+01 0.0000e+00 2.0200e+01 1.0000e+00
+For 8OF5 9odel:
+8ongitudal Direction:
+A =
+0.000e+00 5.000e+02 3.553e-10 -5.000e+02 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 1.000e-00 0.000e+00 0.000e+00
+1.080e-04 -3.217e+01 -1.328e-02 -7.326e+00 -1.196e+00 1.565e-03 7.397e-02
+2.076e-06 2.547e-13 -2.553e-04 -6.398e-01 9.378e-01 -2.445e-07 -1.357e-03
+2.573e-20 0.000e+00 -3.163e-18 -1.568e+00 -8.791e-01 0.000e+00 -1.137e-01
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -1.000e+00 0.000e+00
+23
+PAGE 24
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -2.020e+01
+B =
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+1.000e-00 0.000e+00
+0.000e+00 2.020e+01
+C =
+1.000e-00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 1.000e-00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00
+D =
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+0.000e+00 0.000e+00
+real imaginary frequency damping
+-3.1073e-10 0.0000e+00 3.1073e-10 1.0000e+00
+-3.9011e-03 -8.4374e-02 8.4464e-02 4.6187e-02
+-3.9011e-03 8.4374e-02 8.4464e-02 4.6187e-02
+-1.0000e+00 0.0000e+00 1.0000e+00 1.0000e+00
+-7.6215e-01 1.2051e+00 1.4259e+00 5.3451e-01
+-7.6215e-01 -1.2051e+00 1.4259e+00 5.3451e-01
+-2.0200e+01 0.0000e+00 2.0200e+01 1.0000e+00
+8ateral Direaction:
+A =
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 1.000e-00 7.810e-02 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 1.003e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 -1.328e-02 9.403e-15 0.000e+00 0.000e+00 1.565e-03 0.000e+00 0.000e+00
+6.414e-02 0.000e+00 3.761e-20 -2.022e-01 7.827e-02 -9.919e-01 0.000e+00 1.724e-04 5.058e-04
+0.000e+00 0.000e+00 4.496e-18 -2.292e+01 -2.254e+00 5.408e-01 0.000e+00 -4.623e-01 5.686e-02
+0.000e+00 0.000e+00 -7.040e-18 6.005e+00 -4.040e-02 -3.146e-01 0.000e+00 -2.437e-02 -4.687e-02
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -1.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -2.020e+01 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 -2.020e+01
+B =
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+1.000e-00 0.000e+00 0.000e+00
+0.000e+00 2.020e+01 0.000e+00
+0.000e+00 0.000e+00 2.020e+01
+C =
+5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 1.000e-00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00 0.000e+00 0.000e+00 5.730e+01 0.000e+00 0.000e+00 0.000e+00
+D =
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+0.000e+00 0.000e+00 0.000e+00
+real imaginary frequency damping
+24
+PAGE 25
+1.7768e-15 0.0000e+00 1.7768e-15 -1.0000e+00
+-1.1264e-02 0.0000e+00 1.1264e-02 1.0000e+00
+-1.3277e-02 0.0000e+00 1.3277e-02 1.0000e+00
+-1.0000e+00 0.0000e+00 1.0000e+00 1.0000e+00
+-2.1202e+00 0.0000e+00 2.1202e+00 1.0000e+00
+-3.1981e-01 -2.7408e+00 2.7594e+00 1.1590e-01
+-3.1981e-01 2.7408e+00 2.7594e+00 1.1590e-01
+-2.0200e+01 0.0000e+00 2.0200e+01 1.0000e+00
+-2.0200e+01 0.0000e+00 2.0200e+01 1.0000e+00
+5. A p ole-zero mapping will then be displa y ed.
+The bod e plots displa y ed b y FindF16Dynamics will displa y ed in the follo wing order. 5t will
+displa y the longitudinal Bo de plots first b eginning with the first state, h , with input to thrust,
+Æ
+t
+. Then it will sho w the Bo de plot for pitc h angle, v elo cit y , and so on for thrust input. 5t
+will then use the same order for the states to sho w the Bo de plots with the elev ator deflection
+as the input to the system. The lateral directional Bo de plot will be displa y ed in a similar
+fashion b eginning the roll angle with thrust input and ending with roll rate with rudder input.
+Consult the T able 5 for clarification.
+Plot # State 5nput
+1 h Æ
+t
+2 h Æ
+e
+3 /AI Æ
+t
+4 /AI Æ
+e
+5 v Æ
+t
+6 v Æ
+e
+7 /AB Æ
+t
+8 /AB Æ
+e
+9 q Æ
+t
+10 q Æ
+e
+T able 5. 8ongitudinal Bo de Plots.
+25
+PAGE 26
+Plot # State 5nput
+11 Ꜷ Æ
+t
+12 Ꜷ Æ
+a
+13 Ꜷ Æ
+r
+14   Æ
+t
+15   Æ
+a
+16   Æ
+r
+17 v Æ
+t
+18 v Æ
+a
+19 v Æ
+r
+20 fi Æ
+t
+21 fi Æ
+a
+22 fi Æ
+r
+23 p Æ
+t
+24 p Æ
+a
+25 p Æ
+r
+26 r Æ
+t
+27 r Æ
+a
+28 r Æ
+r
+T able 5. 8ateral Bo de Plots.
+The p ole-zero mapping for an altitude of 15000 ft and a v elo cit y of 500 ft/s is sho wn in Figure
+13 - Figure 15.
+6. Finally , the Bo de plots will be displa y ed, as sho wn in Figure 6. After y ou ha v e analyzed the
+results hit en ter and a new Bo de plot will be displa y ed. The Bo de plots will be displa y ed in
+order b y state v ersus the con trol input.
+26
+PAGE 27
+−25 −20 −15 −10 −5 0 5
+−3
+−2
+−1
+0
+1
+2
+3
+0.650.880.9450.9720.9860.993
+0.998
+0.999
+0.650.880.9450.9720.9860.993
+0.998
+0.999
+51015205
+Altitude = 15000.00 ft Velocity = 500.00 ft/s
+All Poles
+ Blue = lofi Red = hifi.
+Real Axis
+Imaginary Axis
+Figure 13: P ole-zero mapping of the en tire F-16.
+−25 −20 −15 −10 −5 0 5
+−1.5
+−1
+−0.5
+0
+0.5
+1
+1.5
+0.860.9650.9860.9930.9960.998
+0.999
+1
+1
+0.860.9650.9860.9930.9960.998
+0.999
+1
+1 51015205
+Altitude = 15000.00 ft Velocity = 500.00 ft/s
+Longitudal Directional Poles
+ Blue = lofi Red = hifi.
+Real Axis
+Imaginary Axis
+Figure 14: P ole-zero mapping of the longitudinal direction of the F-16.
+27
+PAGE 28
+−25 −20 −15 −10 −5 0
+−3
+−2
+−1
+0
+1
+2
+3
+0.60.840.920.960.980.99
+0.996
+0.999
+0.60.840.920.960.980.99
+0.996
+0.999
+51015205
+Altitude = 15000.00 ft Velocity = 500.00 ft/s
+Lateral Directional Poles
+ Blue = lofi Red = hifi.
+Real Axis
+Imaginary Axis
+Figure 15: P ole-zero mapping of the lateral direction of the F-16.
+10
+−2
+10
+−1
+10
+0
+10
+1
+10
+2
+10
+−10
+10
+−5
+10
+0
+10
+5
+Log Magnitude
+Frequency (radians/sec)
+10
+−2
+10
+−1
+10
+0
+10
+1
+10
+2−300
+−250
+−200
+−150
+−100
+−50
+Phase (degrees)
+Frequency (radians/sec)
+hifi
+lofi
+Figure 16: The first Bo de plot displa y ed when FindF16Dynamics is run at an altitude of 15,000
+ft. and a v elo cit y of 500 ft/s. This sho ws the frequency resp onse of the the altitude of the F-16 to
+thrust.
+28
+PAGE 29
+6 Con tributors
+This mo del has be e n in the w orks for quite some time. Not b ecause of its diÆcult y to construct but
+b ecause this has b een a pro ject under tak en b y studen ts in the Aerospace Engineering and Con trol
+Science and Dynamical Systems Departmen ts at the Univ ersit y of 9innesota in their spare time.
+Eac h part w as constructed under the sup ervision of Dr. Gary Balas. The mo dels ha v e b een tested
+for there consistency and w e are v ery pleased with the results.
+Dr. Gary Balas balas@aem.umn.edu
+Zac hary William 6arvis-Wloszek zac hary@newton.Berk eley .edu
+Raktim Bhattac hary a raktim@aem.umn.edu
+Aaron Co op er co op0172@umn.edu
+Subhabrata Ganguli suv o@aem.umn.edu
+T amas 7eviczky k eviczky@aem.umn.edu
+Andres 9arcos marcosa@aem.umn.edu
+Brett Otterson otteson@princeton.edu OR b otteson@aem.umn.edu
+Ric hard Russell russ1110@aem.umn.edu
+29
+PAGE 30
+A App endix
+A.1 Resp onse of F-16 9o dels to 5-deg. elev ator doublet.
+The resp onse of the non-linear and linearized lo w and high fidelit y F-16 mo dels to an 5-deg elev ator
+doublet. The results ha v e be e n enlarged so that y ou can compare v alidit y of y our plots and reaÆrm
+that the programs are w orking correctly .
+30
+PAGE 31
+0 5 10 15 20 25 30 35 40 45 50
+2108
+2110
+2112
+2114
+2116
+2118
+2120
+2122Thrust
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(a) Thrust input.
+0 5 10 15 20 25 30 35 40 45 50
+−8
+−6
+−4
+−2
+0
+2
+4
+Del Elevator
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(b) 5-deg. Elev ator doublet
+−2000
+0
+2000
+4000
+6000
+8000
+0
+0.5
+1
+1.5
+2
+2.5
+3
+x 10
+4
+1
+1.1
+1.2
+1.3
+1.4
+1.5
+1.6
+x 10
+4
+East PositionNorth Position
+Altitude
+LOFI
+HIFI
+(c) F-16 T ra jectory
+0 5 10 15 20 25 30 35 40 45 50
+−0.5
+0
+0.5
+1
+1.5
+2
+2.5
+3
+x 10
+4
+North Pos.
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(d) North P osition
+0 5 10 15 20 25 30 35 40 45 50
+−1000
+0
+1000
+2000
+3000
+4000
+5000
+6000
+7000
+8000
+East Pos.
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(e) East P osition
+0 5 10 15 20 25 30 35 40 45 50
+1.2
+1.25
+1.3
+1.35
+1.4
+1.45
+1.5
+1.55
+x 10
+4
+Altitude ft
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(f ) Altitude
+Figure 17: Resp onse of non-linear and linearized lo w fidelit y and high fidelit y F-16 9o dels to an
+5-deg elev ator doublet.
+31
+PAGE 32
+0 5 10 15 20 25 30 35 40 45 50
+440
+460
+480
+500
+520
+540
+560
+580
+600Velocity (ft/s)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(a) V elo cit y .
+0 5 10 15 20 25 30 35 40 45 50
+−20
+−15
+−10
+−5
+0
+5
+10
+15
+20
+25
+Angle of Attack (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(b) Angle of attac k
+0 5 10 15 20 25 30 35 40 45 50
+−1.5
+−1
+−0.5
+0
+0.5
+1
+1.5
+Side Slip (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(c) Side-slip
+0 5 10 15 20 25 30 35 40 45 50
+−2
+0
+2
+4
+6
+8
+10
+12
+14
+16PHI (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(d) Roll Angle, /A8.
+0 5 10 15 20 25 30 35 40 45 50
+−40
+−30
+−20
+−10
+0
+10
+20
+THETA (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(e) Pitc h Angle, /AI .
+0 5 10 15 20 25 30 35 40 45 50
+−5
+0
+5
+10
+15
+20
+25
+30
+35PSI (degrees)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(f ) Y a w Angle,   .
+Figure 18: Resp onse of non-linear and linearized lo w fidelit y and high fidelit y F-16 9o dels to an
+5-deg elev ator doublet. Con tin ued.
+32
+PAGE 33
+0 5 10 15 20 25 30 35 40 45 50
+−15
+−10
+−5
+0
+5
+10
+15
+Roll Rate (deg/s)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(a) Roll Rate, P .
+0 5 10 15 20 25 30 35 40 45 50
+−30
+−20
+−10
+0
+10
+20
+30
+Pitch Rate (deg/s)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(b) Pitc h Rate, Q .
+0 5 10 15 20 25 30 35 40 45 50
+−4
+−3
+−2
+−1
+0
+1
+2
+3
+Yaw Rate (deg/s)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(c) Y a w Rate, R .
+0 5 10 15 20 25 30 35 40 45 50
+−500
+0
+500
+1000
+1500
+2000
+2500acc x
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(d) X-axis Normal Acceleration
+0 5 10 15 20 25 30 35 40 45 50
+−2.5
+−2
+−1.5
+−1
+−0.5
+0
+0.5
+acc y
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(e) Y-axis Normal Acceleration
+0 5 10 15 20 25 30 35 40 45 50
+−4
+−3
+−2
+−1
+0
+1
+2
+3
+4
+5
+acc z
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(f ) Z-axis Normal Acceleration
+Figure 19: Resp onse of non-linear and linearized lo w fidelit y and high fidelit y F-16 9o dels to an
+5-deg elev ator doublet. Con tin ued
+33
+PAGE 34
+0 5 10 15 20 25 30 35 40 45 50
+−200
+0
+200
+400
+600
+800
+1000
+1200
+1400ps
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(a) Static Pressure
+0 5 10 15 20 25 30 35 40 45 50
+−50
+0
+50
+100
+150
+200
+250
+300q bar)
+Time (sec)
+Trim: Vel. = 500.0 
+ Alt. = 15000.0
+LOFI
+HIFI
+LOFI−LTI
+HIFI−LTI
+(b) Dynamic Pressure
+Figure 20: Resp onse of non-linear and linearized lo w fidelit y and high fidelit y F-16 9o dels to an
+5-deg elev ator doublet. Con tin ued.
+A.2 nlplan t.c
+34
+PAGE 35
+#include <math.h>
+/* 9erging the nlplant.c (lofi) and nlplant_hifi.c to use
+same equations of motion, navigation equations and use
+own look-up tables decided by a flag. */
+void atmos(double,double,do ubl e* ); /* Used by both */
+void accels(double*,double* ,do ub le *); /* Used by both */
+#include Ꜽlofi_F16_AeroData.cꜼ /* 8OF5 8ook-up header file*/
+#include Ꜽhifi_F16_AeroData.cꜼ /* 45F5 8ook-up header file*/
+void nlplant(double*,double *);
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*### Added for mex function in matlab ###*/
+/*##################### ## ## ### ## ## ### ## ## #* /
+#include Ꜽmex.hꜼ
+int fix(double);
+int sign(double);
+void mexFunction(int nlhs, mxArray *plhs[],
+int nrhs, const mxArray *prhs[])
+{
+#define XU prhs[0]
+#define XDOTY plhs[0]
+int i;
+double *xup, *xdotp;
+if (mxGet9(XU)==18 && mxGetN(XU)==1){
+/* Calling Program */
+xup = mxGetPr(XU);
+XDOTY = mxCreateDouble9atrix(18 , 1, mxREA8);
+xdotp = mxGetPr(XDOTY);
+nlplant(xup,xdotp);
+/* debug
+for (i=0;i<=14;i++){
+printf(Ꜽxdotp(#d) = #e\nꜼ,i+1,xdotp[i]);
+}
+end debug */
+} /* End if */
+else{
+mexErr9sgTxt(Ꜽ5nput and/or output is wrong size.Ꜽ);
+} /* End else */
+} /* end mexFunction */
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+void nlplant(double *xu, double *xdot){
+int fi_flag;
+35
+PAGE 36
+/* #include f16_constants */
+double g = 32.17; /* gravity, ft/s^2 */
+double m = 636.94; /* mass, slugs */
+double B = 30.0; /* span, ft */
+double S = 300.0; /* planform area, ft^2 */
+double cbar = 11.32; /* mean aero chord, ft */
+double xcgr = 0.35; /* reference center of gravity as a fraction of cbar */
+double xcg = 0.30; /* center of gravity as a fraction of cbar. */
+double 4eng = 0.0; /* turbine momentum along roll axis. */
+double pi = acos(-1);
+double r2d; /* radians to degrees */
+/*NasaData #translated via eq. 2.4-6 on pg 80 of Stevens and 8ewis*/
+double 6y = 55814.0; /* slug-ft^2 */
+double 6xz = 982.0; /* slug-ft^2 */
+double 6z = 63100.0; /* slug-ft^2 */
+double 6x = 9496.0; /* slug-ft^2 */
+double *temp;
+double npos, epos, alt, phi, theta, psi, vt, alpha, beta, P, Q, R;
+double sa, ca, sb, cb, tb, st, ct, tt, sphi, cphi, spsi, cpsi;
+double T, el, ail, rud, dail, drud, lef, dlef;
+double qbar, mach, ps;
+double U, V, W, Udot,Vdot,Wdot;
+double 8_tot, 9_tot, N_tot, denom;
+double Cx_tot, Cx, delta_Cx_lef, dXdQ, Cxq, delta_Cxq_lef;
+double Cz_tot, Cz, delta_Cz_lef, dZdQ, Czq, delta_Czq_lef;
+double Cm_tot, Cm, eta_el, delta_Cm_lef, d9dQ, Cmq, delta_Cmq_lef, delta_Cm, delta_Cm_ds;
+double Cy_tot, Cy, delta_Cy_lef, dYdail, delta_Cy_r30, dYdR, dYdP;
+double delta_Cy_a20, delta_Cy_a20_lef, Cyr, delta_Cyr_lef, Cyp, delta_Cyp_lef;
+double Cn_tot, Cn, delta_Cn_lef, dNdail, delta_Cn_r30, dNdR, dNdP, delta_Cnbeta;
+double delta_Cn_a20, delta_Cn_a20_lef, Cnr, delta_Cnr_lef, Cnp, delta_Cnp_lef;
+double Cl_tot, Cl, delta_Cl_lef, d8dail, delta_Cl_r30, d8dR, d8dP, delta_Clbeta;
+double delta_Cl_a20, delta_Cl_a20_lef, Clr, delta_Clr_lef, Clp, delta_Clp_lef;
+temp = (double *)malloc(9*sizeof(doub le )) ; /*size of 9.1 array*/
+r2d = 180.0/pi; /* radians to degrees */
+/* ###################
+States
+################### */
+npos = xu[0]; /* north position */
+epos = xu[1]; /* east position */
+alt = xu[2]; /* altitude */
+phi = xu[3]; /* orientation angles in rad. */
+theta = xu[4];
+psi = xu[5];
+vt = xu[6]; /* total velocity */
+alpha = xu[7]*r2d; /* angle of attack in degrees */
+beta = xu[8]*r2d; /* sideslip angle in degrees */
+P = xu[9]; /* Roll Rate --- rolling moment is 8bar */
+Q = xu[10]; /* Pitch Rate--- pitching moment is 9 */
+36
+PAGE 37
+R = xu[11]; /* Yaw Rate --- yawing moment is N */
+sa = sin(xu[7]); /* sin(alpha) */
+ca = cos(xu[7]); /* cos(alpha) */
+sb = sin(xu[8]); /* sin(beta) */
+cb = cos(xu[8]); /* cos(beta) */
+tb = tan(xu[8]); /* tan(beta) */
+st = sin(theta);
+ct = cos(theta);
+tt = tan(theta);
+sphi = sin(phi);
+cphi = cos(phi);
+spsi = sin(psi);
+cpsi = cos(psi);
+if (vt <= 0.01) {vt = 0.01;}
+/* ###################
+Control inputs
+################### */
+T = xu[12]; /* thrust */
+el = xu[13]; /* Elevator setting in degrees. */
+ail = xu[14]; /* Ailerons setting in degrees. */
+rud = xu[15]; /* Rudder setting in degrees. */
+lef = xu[16]; /* 8eading edge flap setting in degrees */
+fi_flag = xu[17]/1; /* fi_flag */
+dail = ail/20.0; /* aileron normalized against max angle */
+drud = rud/30.0; /* rudder normalized against max angle */
+dlef = (1 - lef/25.0); /* leading edge flap normalized against max angle */
+/* ##################
+Atmospheric effects
+sets dynamic pressure and mach number
+################## */
+atmos(alt,vt,temp);
+mach = temp[0];
+qbar = temp[1];
+ps = temp[2];
+/*
+####################### ## ## ### ## ## ### ## ## ## ### ## ## ### ## ## ### ## ## ### ##
+################Dynamic s# ## ### ## ## ### ## ## ## ### ## ## ### ## ## ### ## ## ### ##
+####################### ## ## ### ## ## ### ## ## ## ### ## ## ### ## ## ### ## ## ### ##
+*/
+/* ##################
+Navigation Equations
+################## */
+U = vt*ca*cb; /* directional velocities. */
+V = vt*sb;
+W = vt*sa*cb;
+/* nposdot */
+xdot[0] = U*(ct*cpsi) +
+37
+PAGE 38
+V*(sphi*cpsi*st - cphi*spsi) +
+W*(cphi*st*cpsi + sphi*spsi);
+/* eposdot */
+xdot[1] = U*(ct*spsi) +
+V*(sphi*spsi*st + cphi*cpsi) +
+W*(cphi*st*spsi - sphi*cpsi);
+/* altdot */
+xdot[2] = U*st - V*(sphi*ct) - W*(cphi*ct);
+/* ###################
+7inematic equations
+################### */
+/* phidot */
+xdot[3] = P + tt*(Q*sphi + R*cphi);
+/* theta dot */
+xdot[4] = Q*cphi - R*sphi;
+/* psidot */
+xdot[5] = (Q*sphi + R*cphi)/ct;
+/* ##################
+Table lookup
+################## */
+if (fi_flag == 1) /* 45F5 Table */
+{
+hifi_C(alpha,beta,el,te mp) ;
+Cx = temp[0];
+Cz = temp[1];
+Cm = temp[2];
+Cy = temp[3];
+Cn = temp[4];
+Cl = temp[5];
+hifi_damping(alpha,temp );
+Cxq = temp[0];
+Cyr = temp[1];
+Cyp = temp[2];
+Czq = temp[3];
+Clr = temp[4];
+Clp = temp[5];
+Cmq = temp[6];
+Cnr = temp[7];
+Cnp = temp[8];
+hifi_C_lef(alpha,beta,t emp );
+delta_Cx_lef = temp[0];
+delta_Cz_lef = temp[1];
+delta_Cm_lef = temp[2];
+delta_Cy_lef = temp[3];
+delta_Cn_lef = temp[4];
+delta_Cl_lef = temp[5];
+hifi_damping_lef(alpha, tem p) ;
+delta_Cxq_lef = temp[0];
+delta_Cyr_lef = temp[1];
+delta_Cyp_lef = temp[2];
+38
+PAGE 39
+delta_Czq_lef = temp[3];
+delta_Clr_lef = temp[4];
+delta_Clp_lef = temp[5];
+delta_Cmq_lef = temp[6];
+delta_Cnr_lef = temp[7];
+delta_Cnp_lef = temp[8];
+hifi_rudder(alpha,beta, tem p) ;
+delta_Cy_r30 = temp[0];
+delta_Cn_r30 = temp[1];
+delta_Cl_r30 = temp[2];
+hifi_ailerons(alpha,bet a,t em p) ;
+delta_Cy_a20 = temp[0];
+delta_Cy_a20_lef = temp[1];
+delta_Cn_a20 = temp[2];
+delta_Cn_a20_lef = temp[3];
+delta_Cl_a20 = temp[4];
+delta_Cl_a20_lef = temp[5];
+hifi_other_coeffs(alpha ,el ,t em p);
+delta_Cnbeta = temp[0];
+delta_Clbeta = temp[1];
+delta_Cm = temp[2];
+eta_el = temp[3];
+delta_Cm_ds = 0; /* ignore deep-stall effect */
+}
+else if (fi_flag == 0)
+{
+/* ###################### ## ### ## ## ### ## ## ## ### ## #
+##########8OF5 Table 8ook-up #################
+###################### ## ### ## ## ### ## ## ## ### ## #* /
+/* The lofi model does not include the
+leading edge flap. All terms multiplied
+dlef have been set to zero but just to
+be sure we will set it to zero. */
+dlef = 0.0;
+damping(alpha,temp);
+Cxq = temp[0];
+Cyr = temp[1];
+Cyp = temp[2];
+Czq = temp[3];
+Clr = temp[4];
+Clp = temp[5];
+Cmq = temp[6];
+Cnr = temp[7];
+Cnp = temp[8];
+dmomdcon(alpha,beta, temp);
+delta_Cl_a20 = temp[0]; /* Formerly d8da in nlplant.c */
+delta_Cl_r30 = temp[1]; /* Formerly d8dr in nlplant.c */
+delta_Cn_a20 = temp[2]; /* Formerly dNda in nlplant.c */
+delta_Cn_r30 = temp[3]; /* Formerly dNdr in nlplant.c */
+clcn(alpha,beta,temp);
+Cl = temp[0];
+39
+PAGE 40
+Cn = temp[1];
+cxcm(alpha,el,temp);
+Cx = temp[0];
+Cm = temp[1];
+Cy = -.02*beta + .021*dail + .086*drud;
+cz(alpha,beta,el,temp);
+Cz = temp[0];
+/*##################### ## ## ### ## ## ### ## ## ## ### ## ## ##
+/*##################### ## ## ### ## ## ### ## ## ## ### ## ## ##
+## Set all higher order terms of hifi that are ##
+## not applicable to lofi equal to zero. ########
+####################### ## ### ## ## ### ## ## ## ### ## ## ##* /
+delta_Cx_lef = 0.0;
+delta_Cz_lef = 0.0;
+delta_Cm_lef = 0.0;
+delta_Cy_lef = 0.0;
+delta_Cn_lef = 0.0;
+delta_Cl_lef = 0.0;
+delta_Cxq_lef = 0.0;
+delta_Cyr_lef = 0.0;
+delta_Cyp_lef = 0.0;
+delta_Czq_lef = 0.0;
+delta_Clr_lef = 0.0;
+delta_Clp_lef = 0.0;
+delta_Cmq_lef = 0.0;
+delta_Cnr_lef = 0.0;
+delta_Cnp_lef = 0.0;
+delta_Cy_r30 = 0.0;
+delta_Cy_a20 = 0.0;
+delta_Cy_a20_lef= 0.0;
+delta_Cn_a20_lef= 0.0;
+delta_Cl_a20_lef= 0.0;
+delta_Cnbeta = 0.0;
+delta_Clbeta = 0.0;
+delta_Cm = 0.0;
+eta_el = 1.0; /* Needs to be one. See equation for Cm_tot*/
+delta_Cm_ds = 0.0;
+/*##################### ## ## ### ## ## ### ## ## ## ### ## ## ##
+####################### ## ### ## ## ### ## ## ## ### ## ## ##* /
+}
+/* ###################### ## ### ## ## ### ## ## ## ### ## ## ### ## ## ### #
+compute Cx_tot, Cz_tot, Cm_tot, Cy_tot, Cn_tot, and Cl_tot
+(as on NASA report p37-40)
+####################### ## ## ### ## ## ### ## ## ## ### ## ## ### ## ## # */
+/* XXXXXXXX Cx_tot XXXXXXXX */
+dXdQ = (cbar/(2*vt))*(Cxq + delta_Cxq_lef*dlef);
+Cx_tot = Cx + delta_Cx_lef*dlef + dXdQ*Q;
+/* ZZZZZZZZ Cz_tot ZZZZZZZZ */
+40
+PAGE 41
+dZdQ = (cbar/(2*vt))*(Czq + delta_Cz_lef*dlef);
+Cz_tot = Cz + delta_Cz_lef*dlef + dZdQ*Q;
+/* 99999999 Cm_tot 99999999 */
+d9dQ = (cbar/(2*vt))*(Cmq + delta_Cmq_lef*dlef);
+Cm_tot = Cm*eta_el + Cz_tot*(xcgr-xcg) + delta_Cm_lef*dlef + d9dQ*Q + delta_Cm + delta_Cm_ds;
+/* YYYYYYYY Cy_tot YYYYYYYY */
+dYdail = delta_Cy_a20 + delta_Cy_a20_lef*dlef;
+dYdR = (B/(2*vt))*(Cyr + delta_Cyr_lef*dlef);
+dYdP = (B/(2*vt))*(Cyp + delta_Cyp_lef*dlef);
+Cy_tot = Cy + delta_Cy_lef*dlef + dYdail*dail + delta_Cy_r30*drud + dYdR*R + dYdP*P;
+/* NNNNNNNN Cn_tot NNNNNNNN */
+dNdail = delta_Cn_a20 + delta_Cn_a20_lef*dlef;
+dNdR = (B/(2*vt))*(Cnr + delta_Cnr_lef*dlef);
+dNdP = (B/(2*vt))*(Cnp + delta_Cnp_lef*dlef);
+Cn_tot = Cn + delta_Cn_lef*dlef - Cy_tot*(xcgr-xcg)*(cbar /B) + dNdail*dail +
+delta_Cn_r30*drud + dNdR*R + dNdP*P + delta_Cnbeta*beta;
+/* 88888888 Cl_tot 88888888 */
+d8dail = delta_Cl_a20 + delta_Cl_a20_lef*dlef;
+d8dR = (B/(2*vt))*(Clr + delta_Clr_lef*dlef);
+d8dP = (B/(2*vt))*(Clp + delta_Clp_lef*dlef);
+Cl_tot = Cl + delta_Cl_lef*dlef + d8dail*dail + delta_Cl_r30*drud + d8dR*R + d8dP*P + delta_Clbeta*beta;
+/* ######################## ## ## ### ## ## ## ### ## ## ###
+compute Udot,Vdot, Wdot,(as on NASA report p36)
+######################## ## ## ### ## ## ## ### ## ## ### */
+Udot = R*V - Q*W - g*st + qbar*S*Cx_tot/m + T/m;
+Vdot = P*W - R*U + g*ct*sphi + qbar*S*Cy_tot/m;
+Wdot = Q*U - P*V + g*ct*cphi + qbar*S*Cz_tot/m;
+/* ######################## ## ## ###
+vt_dot equation (from S&8, p82)
+######################## ## ## ### */
+xdot[6] = (U*Udot + V*Vdot + W*Wdot)/vt;
+/* ##################
+alpha_dot equation
+################## */
+41
+PAGE 42
+xdot[7] = (U*Wdot - W*Udot)/(U*U + W*W);
+/* #################
+beta_dot equation
+################# */
+xdot[8] = (Vdot*vt - V*xdot[6])/(vt*vt*cb);
+/* ###################### ### ## ## ### ## ## ## ### ## ## ### ## ## ### ## #
+compute Pdot, Qdot, and Rdot (as in Stevens and 8ewis p32)
+###################### ### ## ## ### ## ## ## ### ## ## ### ## ## ### ## # */
+8_tot = Cl_tot*qbar*S*B; /* get moments from coefficients */
+9_tot = Cm_tot*qbar*S*cbar;
+N_tot = Cn_tot*qbar*S*B;
+denom = 6x*6z - 6xz*6xz;
+/* ###################### #
+Pdot
+###################### # */
+xdot[9] = (6z*8_tot + 6xz*N_tot - (6z*(6z-6y)+6xz*6xz)*Q *R + 6xz*(6x-6y+6z)*P*Q + 6xz*Q*4eng)/denom;
+/* ###################### #
+Qdot
+###################### # */
+xdot[10] = (9_tot + (6z-6x)*P*R - 6xz*(P*P-R*R) - R*4eng)/6y;
+/* ###################### #
+Rdot
+###################### # */
+xdot[11] = (6x*N_tot + 6xz*8_tot + (6x*(6x-6y)+6xz*6xz)*P *Q - 6xz*(6x-6y+6z)*Q*R + 6x*Q*4eng)/denom;
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*### Create accelerations anx_cg, any_cg */
+/*### ans anz_cg as outputs ##############*/
+/*##################### ## ## ### ## ## ### ## ## #* /
+accels(xu,xdot,temp);
+xdot[12] = temp[0]; /* anx_cg */
+xdot[13] = temp[1]; /* any_cg */
+xdot[14] = temp[2]; /* anz_cg */
+xdot[15] = mach;
+xdot[16] = qbar;
+xdot[17] = ps;
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+free(temp);
+}; /*##### END of nlplant() ####*/
+42
+PAGE 43
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*### Called Sub-Functions ##############*/
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+/* Function for mach and qbar */
+/*##################### ## ## ### ## ## ### ## ## #* /
+void atmos(double alt, double vt, double *coeff ){
+double rho0 = 2.377e-3;
+double tfac, temp, rho, mach, qbar, ps;
+tfac =1 - .703e-5*(alt);
+temp = 519.0*tfac;
+if (alt >= 35000.0) {
+temp=390;
+}
+rho=rho0*pow(tfac,4.14) ;
+mach = (vt)/sqrt(1.4*1716.3*te mp) ;
+qbar = .5*rho*pow(vt,2);
+ps = 1715.0*rho*temp;
+if (ps == 0){
+ps = 1715;
+}
+coeff[0] = mach;
+coeff[1] = qbar;
+coeff[2] = ps;
+}
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*### Port from matlab fix() function ####*/
+/*##################### ## ## ### ## ## ### ## ## #* /
+int fix(double in){
+int out;
+if (in >= 0.0){
+out = (int)floor(in);
+}
+else if (in < 0.0){
+out = (int)ceil(in);
+}
+return out;
+}
+/* port from matlab sign() function */
+int sign(double in){
+int out;
+if (in > 0.0){
+43
+PAGE 44
+out = 1;
+}
+else if (in < 0.0){
+out = -1;
+}
+else if (in == 0.0){
+out = 0;
+}
+return out;
+}
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*### Calculate accelerations from states */
+/*### and state derivatives. ############ */
+/*##################### ## ## ### ## ## ### ## ## #* /
+void accels(double *state,
+double *xdot,
+double *y)
+{
+#define grav 32.174
+double sina, cosa, sinb, cosb ;
+double vel_u, vel_v, vel_w ;
+double u_dot, v_dot, w_dot ;
+double nx_cg, ny_cg, nz_cg ;
+sina = sin(state[7]) ;
+cosa = cos(state[7]) ;
+sinb = sin(state[8]) ;
+cosb = cos(state[8]) ;
+vel_u = state[6]*cosb*cosa ;
+vel_v = state[6]*sinb ;
+vel_w = state[6]*cosb*sina ;
+u_dot = cosb*cosa*xdot[6]
+- state[6]*sinb*cosa*xdo t[ 8]
+- state[6]*cosb*sina*xdo t[ 7] ;
+v_dot = sinb*xdot[6]
++ state[6]*cosb*xdot[8] ;
+w_dot = cosb*sina*xdot[6]
+- state[6]*sinb*sina*xdo t[ 8]
++ state[6]*cosb*cosa*xdo t[ 7] ;
+nx_cg = 1.0/grav*(u_dot + state[10]*vel_w - state[11]*vel_v)
++ sin(state[4]) ;
+ny_cg = 1.0/grav*(v_dot + state[11]*vel_u - state[9]*vel_w)
+- cos(state[4])*sin(stat e[ 3] ) ;
+nz_cg = -1.0/grav*(w_dot + state[9]*vel_v - state[10]*vel_u)
++ cos(state[4])*cos(stat e[ 3] ) ;
+y[0] = nx_cg ;
+y[1] = ny_cg ;
+y[2] = nz_cg ;
+}
+44
+PAGE 45
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+/*##################### ## ## ### ## ## ### ## ## #* /
+45
+PAGE 46
+References
+[1] Brian Stev ens & F rank 8ewis, A ir cr aft Contr ol and Simulation , Wiley 5n ter-science, New Y ork,
+1992.
+[2] Nguy en, Ogburn, Gilb ert, 7ibler, Bro wn and Deal, NASA T e chnic al Pap er 1538 - Simulator
+Study of Stal l / Post-Stal l Char acteristics of a Fighter A irplane with R elaxe d 8 ongitudinal Static
+Stability , Dec 1979.
+46

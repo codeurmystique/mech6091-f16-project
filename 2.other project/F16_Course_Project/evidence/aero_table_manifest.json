@@ -1,0 +1,484 @@
+[
+  {
+    "name": "Cx",
+    "file": "CX0120_ALPHA1_BETA1_DH1_201.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1",
+      "DH1"
+    ],
+    "shape": [
+      20,
+      19,
+      5
+    ]
+  },
+  {
+    "name": "Cz",
+    "file": "CZ0120_ALPHA1_BETA1_DH1_301.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1",
+      "DH1"
+    ],
+    "shape": [
+      20,
+      19,
+      5
+    ]
+  },
+  {
+    "name": "Cm",
+    "file": "CM0120_ALPHA1_BETA1_DH1_101.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1",
+      "DH1"
+    ],
+    "shape": [
+      20,
+      19,
+      5
+    ]
+  },
+  {
+    "name": "Cy",
+    "file": "CY0320_ALPHA1_BETA1_401.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1"
+    ],
+    "shape": [
+      20,
+      19
+    ]
+  },
+  {
+    "name": "Cn",
+    "file": "CN0120_ALPHA1_BETA1_DH2_501.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1",
+      "DH2"
+    ],
+    "shape": [
+      20,
+      19,
+      3
+    ]
+  },
+  {
+    "name": "Cl",
+    "file": "CL0120_ALPHA1_BETA1_DH2_601.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1",
+      "DH2"
+    ],
+    "shape": [
+      20,
+      19,
+      3
+    ]
+  },
+  {
+    "name": "Cx_lef",
+    "file": "CX0820_ALPHA2_BETA1_202.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "Cz_lef",
+    "file": "CZ0820_ALPHA2_BETA1_302.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "Cm_lef",
+    "file": "CM0820_ALPHA2_BETA1_102.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "Cy_lef",
+    "file": "CY0820_ALPHA2_BETA1_402.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "Cn_lef",
+    "file": "CN0820_ALPHA2_BETA1_502.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "Cl_lef",
+    "file": "CL0820_ALPHA2_BETA1_602.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "CXq",
+    "file": "CX1120_ALPHA1_204.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "CZq",
+    "file": "CZ1120_ALPHA1_304.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "CMq",
+    "file": "CM1120_ALPHA1_104.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "CYp",
+    "file": "CY1220_ALPHA1_408.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "CYr",
+    "file": "CY1320_ALPHA1_406.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "CNr",
+    "file": "CN1320_ALPHA1_506.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "CNp",
+    "file": "CN1220_ALPHA1_508.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "CLp",
+    "file": "CL1220_ALPHA1_608.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "CLr",
+    "file": "CL1320_ALPHA1_606.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "delta_CXq_lef",
+    "file": "CX1420_ALPHA2_205.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "delta_CYr_lef",
+    "file": "CY1620_ALPHA2_407.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "delta_CYp_lef",
+    "file": "CY1520_ALPHA2_409.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "delta_CZq_lef",
+    "file": "CZ1420_ALPHA2_305.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "delta_CLr_lef",
+    "file": "CL1620_ALPHA2_607.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "delta_CLp_lef",
+    "file": "CL1520_ALPHA2_609.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "delta_CMq_lef",
+    "file": "CM1420_ALPHA2_105.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "delta_CNr_lef",
+    "file": "CN1620_ALPHA2_507.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "delta_CNp_lef",
+    "file": "CN1520_ALPHA2_509.dat",
+    "axes": [
+      "ALPHA2"
+    ],
+    "shape": [
+      14
+    ]
+  },
+  {
+    "name": "Cy_r30",
+    "file": "CY0720_ALPHA1_BETA1_405.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1"
+    ],
+    "shape": [
+      20,
+      19
+    ]
+  },
+  {
+    "name": "Cn_r30",
+    "file": "CN0720_ALPHA1_BETA1_503.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1"
+    ],
+    "shape": [
+      20,
+      19
+    ]
+  },
+  {
+    "name": "Cl_r30",
+    "file": "CL0720_ALPHA1_BETA1_603.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1"
+    ],
+    "shape": [
+      20,
+      19
+    ]
+  },
+  {
+    "name": "Cy_a20",
+    "file": "CY0620_ALPHA1_BETA1_403.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1"
+    ],
+    "shape": [
+      20,
+      19
+    ]
+  },
+  {
+    "name": "Cy_a20_lef",
+    "file": "CY0920_ALPHA2_BETA1_404.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "Cn_a20",
+    "file": "CN0620_ALPHA1_BETA1_504.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1"
+    ],
+    "shape": [
+      20,
+      19
+    ]
+  },
+  {
+    "name": "Cn_a20_lef",
+    "file": "CN0920_ALPHA2_BETA1_505.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "Cl_a20",
+    "file": "CL0620_ALPHA1_BETA1_604.dat",
+    "axes": [
+      "ALPHA1",
+      "BETA1"
+    ],
+    "shape": [
+      20,
+      19
+    ]
+  },
+  {
+    "name": "Cl_a20_lef",
+    "file": "CL0920_ALPHA2_BETA1_605.dat",
+    "axes": [
+      "ALPHA2",
+      "BETA1"
+    ],
+    "shape": [
+      14,
+      19
+    ]
+  },
+  {
+    "name": "delta_CNbeta",
+    "file": "CN9999_ALPHA1_brett.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "delta_CLbeta",
+    "file": "CL9999_ALPHA1_brett.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "delta_Cm",
+    "file": "CM9999_ALPHA1_brett.dat",
+    "axes": [
+      "ALPHA1"
+    ],
+    "shape": [
+      20
+    ]
+  },
+  {
+    "name": "eta_el",
+    "file": "ETA_DH1_brett.dat",
+    "axes": [
+      "DH1"
+    ],
+    "shape": [
+      5
+    ]
+  }
+]

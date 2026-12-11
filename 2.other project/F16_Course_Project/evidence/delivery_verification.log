@@ -1,0 +1,5 @@
+Trim diagnostic: exit 1, cost 1.63e-32, residual 7.11e-15 0 -1.03e-15 1.41e-19 -8.83e-18 1.67e-17 7.3e-17 -1.04e-17 
+100-state parity: raw 2.27e-13, corrected 2.27e-13; open-loop 2 s 3.59e-16
+Delivery verification PASS: fresh design, 100-state parity, 120 s nonlinear step, and 10 saved raw trajectories.
+Engineering acceptance checks PASS; sampled radius 0.99829653, jitter 0.3383 to 0.04764 deg
+Actuator stops, rate limits and anti-windup direction PASS.

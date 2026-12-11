@@ -1,0 +1,15 @@
+{Error using assert
+Trim failed
+
+Error in f16_trim (line 7)
+assert(exitflag>0 && norm(info.residual,inf)<1e-6,'F16:Trim','Trim failed');
+
+Error in setup_project (line 4)
+c=f16_config();[x0,u0,trim]=f16_trim(c);[A,B,jac]=f16_linearize(x0,u0,c);d=f16_design(A,B,x0,u0,c);
+
+Error in probe_design (line 2)
+[c,d]=setup_project();disp(d.Alon);disp(d.Blon);disp(d.Klon);disp(d.Klat);
+
+Error in run (line 91)
+evalin('caller', strcat(script, ';'));
+} 

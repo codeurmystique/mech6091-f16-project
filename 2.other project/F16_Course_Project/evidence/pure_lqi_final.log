@@ -1,0 +1,15 @@
+                final_altitude_error_m: 3.0752e-04
+                  final_speed_error_ms: -1.8273e-04
+                  final_bank_error_deg: 1.7494e-07
+           command_saturation_fraction: 0
+    simulink_altitude_max_difference_m: 1.1770e-06
+      simulink_bank_max_difference_deg: 4.3187e-07
+
+                final_altitude_error_m: 5.4763e-04
+                  final_speed_error_ms: -1.5518e-04
+                  final_bank_error_deg: 2.0592e-07
+           command_saturation_fraction: 0
+    simulink_altitude_max_difference_m: 1.3460e-06
+      simulink_bank_max_difference_deg: 4.5486e-07
+
+Pure fixed LQI e/f comparisons PASS.

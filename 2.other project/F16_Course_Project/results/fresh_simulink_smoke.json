@@ -1,0 +1,21 @@
+{
+  "F16_Linear_Autopilot": {
+    "duration_s": 10,
+    "altitude_max_difference_m": 1.1080619995482265E-6,
+    "speed_max_difference_ms": 7.29720768504194E-8,
+    "bank_max_difference_deg": 3.4328460372607751E-8
+  },
+  "F16_Nonlinear_Autopilot": {
+    "duration_s": 10,
+    "altitude_max_difference_m": 1.3325166190043093E-6,
+    "speed_max_difference_ms": 8.4622445046989022E-8,
+    "bank_max_difference_deg": 4.5481492601266988E-7
+  },
+  "F16_Russell_Comparison": {
+    "duration_s": 10,
+    "altitude_max_difference_m": 1.3325166190043093E-6,
+    "speed_max_difference_ms": 8.4622445046989022E-8,
+    "bank_max_difference_deg": 4.5481492601266988E-7
+  },
+  "status": "PASS"
+}

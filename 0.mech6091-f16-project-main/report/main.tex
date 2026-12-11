@@ -1,0 +1,904 @@
+% ============================================================
+%  MECH 6091 - F-16 Flight Control Project: REPORT SKELETON
+%  Version: Nov 29, 2026 (Ogechi's completed parts filled in; put together with Claude)
+%
+%  HOW TO USE (for Pooria, compiling in Overleaf):
+%   - Sections marked "DONE" contain final text and values. Please keep
+%     the numbers exactly as written (3 decimals, from MATLAB R2026a runs).
+%   - Sections marked "TODO" are placeholders with notes on what goes there.
+%   - Figures: upload the PNGs from GitHub folder figures/ into an Overleaf
+%     folder with the SAME path (figures/step0/..., figures/step2d/...).
+%     Until a file is uploaded, a grey box shows its expected file name.
+%   - Notation follows Durham (2013): body axes x nose, y right wing,
+%     z down; "\times" is the cross product.
+%   - Labels 1a, 1b, 2c, 2d, 3e-3h follow Prof. Zhang's project outline.
+% ============================================================
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% A figure that shows a grey placeholder box until the PNG is uploaded
+\newcommand{\figorbox}[2]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+    \fbox{\parbox[c][4cm][c]{#2}{\centering\small\color{gray}%
+      Upload figure:\\ \texttt{\detokenize{#1}}}}}}
+% Highlight for unfinished text
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{MECH 6091 Flight Control Systems\\[4pt]
+       \large Nonlinear Modelling, Linearization and Autopilot Design\\
+       for the F-16 Fighter Aircraft}
+\author{Ogechi Laura Amajuoyi \and Pooria Saberi\\[4pt]
+        \small Concordia University, Department of Mechanical, Industrial and Aerospace Engineering\\
+        \small Professor: Youmin Zhang}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+% ------------------------------------------------------------
+\begin{abstract}
+\todo{Write last (about 150 words): aim, model used (Russell 2003 HIFI F-16,
+NASA TP-1538 data), trim point (10,000 ft, 600 ft/s, Mach 0.557), main
+open-loop finding (stable, Category B Level 1, fails Category A on CAP and
+Dutch roll damping), controllers designed, and the main test result.}
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section*{Nomenclature}
+\addcontentsline{toc}{section}{Nomenclature}
+\begin{tabular}{@{}ll@{}}
+$u, v, w$ & body-axis velocity components (ft/s)\\
+$V$ & total airspeed (ft/s)\\
+$\alpha, \beta$ & angle of attack, sideslip angle (rad or deg)\\
+$p, q, r$ & roll, pitch and yaw rates (rad/s)\\
+$\phi, \theta, \psi$ & roll (bank), pitch and yaw (heading) angles (rad or deg)\\
+$h$ & altitude (ft)\\
+$X, Y, Z$ & aerodynamic forces along the body axes (lb)\\
+$L, M, N$ & rolling, pitching and yawing moments about the CG (lb$\cdot$ft)\\
+$T$ & thrust (lb)\\
+$m$, $W$ & mass (slug), weight (lb)\\
+$I_x, I_y, I_z, I_{xz}$ & moments and product of inertia (slug$\cdot$ft$^2$)\\
+$\bar q$ & dynamic pressure $\tfrac12\rho V^2$ (lb/ft$^2$)\\
+$P_s$ & static pressure (lb/ft$^2$)\\
+$S, b, \bar c$ & wing area, span, mean aerodynamic chord\\
+$\delta_e, \delta_a, \delta_r$ & elevator, aileron, rudder deflections (deg)\\
+$\delta_{LEF}$ & leading-edge flap deflection (deg)\\
+$\lambda = \xi \pm j\eta$ & eigenvalue (pole): real part $\xi$, imaginary part $\eta$ (1/s, rad/s)\\
+$\omega_0, \zeta$ & undamped natural frequency (rad/s), damping ratio\\
+$P$, $T_{1/2}$ & period, time to half amplitude (s)\\
+$\tau$ & time constant (s)\\
+$n$ & load factor, lift/weight (g)\\
+$n/\alpha$ & load factor per radian of angle of attack (g/rad)\\
+CAP & control anticipation parameter (1/s$^2$ per g)\\
+\end{tabular}
+\newpage
+
+% ============================================================
+\section{Introduction}  % DONE (edit wording freely, keep the facts)
+The aim of this project is to model the F-16 fighter aircraft, linearize
+it about a trimmed flight condition, and design and test flight
+controllers on both the linear and the nonlinear model, following the
+steps of the MECH 6091 project outline (Option 2).
+
+The aircraft model is the nonlinear F-16 simulation of
+Russell~\cite{russell2003} supplied on the course website. Its aerodynamic
+data come from NASA wind-tunnel tests of a 16\%-scale F-16 model at low
+speed~\cite{nguyen1979}. The scale model supplied only non-dimensional
+aerodynamic coefficients, which do not depend on size; the simulation
+multiplies them by the full-size wing area, span and chord and uses the
+full-size mass and inertias, so it represents the full-scale aircraft.
+The tables are valid over the measured range
+($-10^\circ \le \alpha \le 45^\circ$, $-30^\circ \le \beta \le 30^\circ$ for
+the low-fidelity tables, $\alpha$ up to $90^\circ$ for the high-fidelity
+tables) and contain no Mach-number dependence. The aerodynamic model is
+therefore considered valid for $0.1 \le M \le 0.6$~\cite{sonneveldt2006}.
+
+Although the real F-16 is supersonic-capable, the trim point was chosen
+inside this range: steady wings-level flight at \SI{10000}{ft} and
+\SI{600}{ft/s} (\SI{182.880}{m/s}), which is Mach 0.557. This point also
+lies inside the simulation's stated envelope (5,000--40,000 ft,
+300--900 ft/s), and the low altitude gives a high dynamic pressure
+($\bar q = \SI{316.403}{lb/ft^2}$), a small trim angle of attack and good
+control margin. Every altitude and speed has its own trim; one point is
+linearized here, and a real aircraft would use gain scheduling across many
+such points (see Section~\ref{sec:3h}).
+
+The report is organised by the outline items:
+1a equations of motion (Section~\ref{sec:1a}),
+1b Simulink model and validation (Section~\ref{sec:1b}),
+2c forces, moments and trim (Section~\ref{sec:2c}),
+2d linear model and open-loop analysis (Section~\ref{sec:2d}),
+3 controller design (Sections~\ref{sec:3lon}--\ref{sec:3lat}),
+and 3e--3h testing and discussion.
+
+% ============================================================
+\section{The course aircraft model}\label{sec:model}  % DONE
+The Russell package~\cite{russell2003} contains two aerodynamic models built
+from the same NASA data~\cite{nguyen1979}:
+\begin{itemize}
+  \item \textbf{LOFI}: the simplified tables of Stevens and
+        Lewis~\cite{stevens2016}, $\alpha$ from $-10^\circ$ to $45^\circ$,
+        no leading-edge flap;
+  \item \textbf{HIFI}: the full NASA tables, $\alpha$ up to $90^\circ$,
+        with the automatically scheduled leading-edge flap.
+\end{itemize}
+The HIFI model is used throughout because it is closer to the real
+aircraft; LOFI is used as a cross-check (Section~\ref{sec:2c}).
+
+The model integrates 12 states,
+$x = [\,n_{pos},\, e_{pos},\, h,\, \phi,\, \theta,\, \psi,\, V,\, \alpha,\,
+\beta,\, p,\, q,\, r\,]$, with controls
+$u = [\,T\ (\mathrm{lb}),\ \delta_e,\ \delta_a,\ \delta_r\ (\mathrm{deg})\,]$.
+Control limits are $T$: 1,000--19,000 lb, $\delta_e$: $\pm25^\circ$,
+$\delta_a$: $\pm21.5^\circ$, $\delta_r$: $\pm30^\circ$, and each surface
+has a first-order actuator $20.2/(s+20.2)$. Sign convention (checked from
+the linear model): $+\delta_e$ (trailing edge down) gives nose down,
+$+\delta_a$ gives roll left, $+\delta_r$ gives nose left.
+
+\begin{table}[htbp]
+  \centering
+  \caption{F-16 data used in the model (from \texttt{nlplant.c}).}
+  \label{tab:data}
+  \begin{tabular}{lrl}
+    \toprule
+    Quantity & Value & Unit\\
+    \midrule
+    Mass $m$ (weight $W = mg$) & 636.94 (20,490.360) & slug (lb)\\
+    $I_x$ & 9,496 & slug$\cdot$ft$^2$\\
+    $I_y$ & 55,814 & slug$\cdot$ft$^2$\\
+    $I_z$ & 63,100 & slug$\cdot$ft$^2$\\
+    $I_{xz}$ & 982 & slug$\cdot$ft$^2$\\
+    Wing area $S$, span $b$, chord $\bar c$ & 300, 30, 11.32 & ft$^2$, ft, ft\\
+    CG position & 0.30 $\bar c$ (data referenced to 0.35 $\bar c$) & --\\
+    Engine angular momentum $h_{eng}$ & 0 & --\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+The code names the inertias $J_x, J_y, J_z, J_{xz}$ (Stevens and Lewis
+notation). The CG at $0.30\,\bar c$, 5\% of chord ahead of the data reference,
+makes this version of the aircraft statically stable.
+
+% ============================================================
+\section{Rigid-body equations of motion (outline item 1a)}\label{sec:1a}
+% DONE (full derivation from the Step 1a draft, Nov 29)
+The aircraft is modelled as a rigid body with six degrees of freedom: three
+translations and three rotations. Newton's second law for translation and
+for rotation gives six dynamic equations; six more describe how the
+attitude angles and the position change. Together they form
+\textbf{12 first-order differential equations for the 12 states}:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Group & States & Equations\\
+\midrule
+Navigation & $n_{pos}, e_{pos}, h$ & (\ref{eq:north})--(\ref{eq:hdot})\\
+Kinematics & $\phi, \theta, \psi$ & (\ref{eq:phidot})--(\ref{eq:psidot})\\
+Forces & $u, v, w$ (integrated as $V, \alpha, \beta$) & (\ref{eq:udot})--(\ref{eq:wdot}), (\ref{eq:Vdot})--(\ref{eq:betadot})\\
+Moments & $p, q, r$ & (\ref{eq:pdot})--(\ref{eq:rdot})\\
+\bottomrule
+\end{tabular}
+\end{center}
+Some intermediate relations below also carry equation numbers, so the
+numbering goes beyond 12.
+
+\subsection{Assumptions and frames}
+The aircraft is a rigid body of constant mass moving over a flat,
+non-rotating Earth with uniform gravity ($g = \SI{32.17}{ft/s^2}$). It is
+symmetric about its $x$--$z$ plane, so $I_{xy} = I_{yz} = 0$; thrust acts
+along the body $x$-axis through the CG; the air is still. These assumptions
+are acceptable because the simulated flights last seconds to minutes and
+cover a few kilometres, so the Earth's curvature and rotation and the fuel
+burned are negligible. Positions are measured in an Earth frame (north,
+east, down) and velocities and rates in the body frame ($x$ through the
+nose, $y$ out of the right wing, $z$ through the belly). The body frame is
+reached by the 3-2-1 Euler sequence ($\psi$, then $\theta$, then $\phi$), following the notation of Durham~\cite{durham2013}.
+
+\subsection{Force equations}
+Newton's second law in the inertial (Earth) frame is
+$\mathbf F = m\,(\mathrm d\mathbf V/\mathrm dt)_{E}$. Moving the derivative
+into the rotating body frame (transport theorem) adds a term because the
+body axes themselves turn at the rate $\boldsymbol\omega = (p, q, r)$:
+\begin{equation}
+\left(\frac{\mathrm d\mathbf V}{\mathrm dt}\right)_E =
+\left(\frac{\mathrm d\mathbf V}{\mathrm dt}\right)_B + \boldsymbol\omega\times\mathbf V,
+\qquad
+\boldsymbol\omega\times\mathbf V = (qw - rv,\ ru - pw,\ pv - qu).
+\end{equation}
+(As an everyday picture, a cup on a car's dashboard slides when the car
+turns even if its speed does not change.) The forces are the aerodynamic
+force $(X, Y, Z) = \bar qS\,(C_X, C_Y, C_Z)$, the thrust $(T, 0, 0)$ and the
+weight, which rotated into body axes is
+$mg\,(-\sin\theta,\ \sin\phi\cos\theta,\ \cos\phi\cos\theta)$. Equating
+component by component and solving for the derivatives:
+\begin{align}
+\dot u &= rv - qw - g\sin\theta + \frac{X + T}{m}\label{eq:udot}\\
+\dot v &= pw - ru + g\sin\phi\cos\theta + \frac{Y}{m}\label{eq:vdot}\\
+\dot w &= qu - pv + g\cos\phi\cos\theta + \frac{Z}{m}\label{eq:wdot}
+\end{align}
+Each acceleration is a rotation effect, plus a share of gravity, plus the
+aerodynamic and thrust force divided by the mass.
+
+\emph{Check at trim} ($\phi = p = q = r = 0$, all rates zero). Equation
+(\ref{eq:udot}) gives $X + T = W\sin\theta = 20{,}490.360\times\sin 2.066^\circ
+= 738.692$ lb, so with $T = 2{,}331.901$ lb the body-axis aerodynamic force is
+$X = -1{,}593.209$ lb (mostly drag): the thrust both overcomes the drag and
+holds up the part of the weight along the nose, which is tilted up by
+$2.066^\circ$. Equation (\ref{eq:wdot}) gives $Z = -W\cos\theta =
+-20{,}477.040$ lb: the lift carries almost the whole weight, so the load
+factor is $n_z \approx 1$.
+
+\subsection{Moment equations}
+For rotation, moment equals the rate of change of angular momentum, with
+$\mathbf H = \mathbf I\boldsymbol\omega$ (moment of inertia times angular
+velocity). In the rotating body frame,
+$\mathbf M = (\mathrm d\mathbf H/\mathrm dt)_B + \boldsymbol\omega\times\mathbf H$,
+where $\mathbf M = (L, M, N)$ are the rolling, pitching and yawing moments
+about the CG. With $I_{xy} = I_{yz} = 0$,
+\begin{equation}
+H_x = I_xp - I_{xz}r,\qquad H_y = I_yq,\qquad H_z = I_zr - I_{xz}p .
+\end{equation}
+$I_x$ is the smallest inertia (the mass lies close to the long axis, so roll
+is the easiest rotation) and $I_z$ the largest (yaw is the hardest); $I_{xz}$
+is non-zero because the mass is slightly tilted between the $x$ and $z$ axes.
+The inertias are constant, so
+$(\mathrm d\mathbf H/\mathrm dt)_B = (I_x\dot p - I_{xz}\dot r,\ I_y\dot q,\ I_z\dot r - I_{xz}\dot p)$, and
+\begin{equation}
+\boldsymbol\omega\times\mathbf H = \big((I_z - I_y)qr - I_{xz}pq,\ \
+(I_x - I_z)pr + I_{xz}(p^2 - r^2),\ \ (I_y - I_x)pq + I_{xz}qr\big).
+\end{equation}
+These are inertia-coupling terms: rotating about two axes at once produces a
+moment about the third (the gyroscope effect). They are small in gentle
+flight and matter in fast rolls. Adding the two parts:
+\begin{align}
+I_x\dot p - I_{xz}\dot r + (I_z - I_y)qr - I_{xz}pq &= L\\
+I_y\dot q + (I_x - I_z)pr + I_{xz}(p^2 - r^2) &= M\\
+I_z\dot r - I_{xz}\dot p + (I_y - I_x)pq + I_{xz}qr &= N
+\end{align}
+A spinning engine rotor with angular momentum $h_{eng}$ along $x$ would add
+$+rh_{eng}$ to the pitch equation and $-qh_{eng}$ to the yaw equation; the
+course model sets $h_{eng} = 0$, and so does this model.
+
+The pitch equation contains only $\dot q$. The roll and yaw equations both
+contain $\dot p$ and $\dot r$ (because $I_{xz} \neq 0$), so they are solved
+together. Writing $L' = L - (I_z - I_y)qr + I_{xz}pq$ and
+$N' = N - (I_y - I_x)pq - I_{xz}qr$, multiplying the roll equation by $I_z$
+and the yaw equation by $I_{xz}$ and adding eliminates $\dot r$:
+\begin{align}
+\dot p &= \frac{I_zL' + I_{xz}N'}{\Gamma}\label{eq:pdot}\\
+\dot q &= \frac{M - (I_x - I_z)pr - I_{xz}(p^2 - r^2)}{I_y}\label{eq:qdot}\\
+\dot r &= \frac{I_{xz}L' + I_xN'}{\Gamma}\label{eq:rdot}
+\end{align}
+with $\Gamma = I_xI_z - I_{xz}^2 = 598{,}233{,}276$ slug$^2\cdot$ft$^4$.
+The moments come from the tables as $L = \bar qSbC_l$,
+$M = \bar qS\bar cC_m$, $N = \bar qSbC_n$: rolling and yawing act across the
+wings and scale with the span $b$, pitching acts along the wing and scales
+with the chord $\bar c$. At trim all rates are zero, so $L = M = N = 0$; the
+trim elevator ($-1.573^\circ$) is the deflection that makes $M$ zero.
+
+\subsection{Kinematic equations}
+The Euler-angle rates are not equal to $p, q, r$, because each angle turns
+about a different axis. Writing $\boldsymbol\omega$ as the sum of the three
+Euler rates rotated into the body frame gives
+$p = \dot\phi - \dot\psi\sin\theta$,
+$q = \dot\theta\cos\phi + \dot\psi\cos\theta\sin\phi$,
+$r = -\dot\theta\sin\phi + \dot\psi\cos\theta\cos\phi$; solving for the rates:
+\begin{align}
+\dot\phi &= p + (q\sin\phi + r\cos\phi)\tan\theta\label{eq:phidot}\\
+\dot\theta &= q\cos\phi - r\sin\phi\label{eq:thetadot}\\
+\dot\psi &= (q\sin\phi + r\cos\phi)/\cos\theta\label{eq:psidot}
+\end{align}
+These fail at $\theta = \pm 90^\circ$ (gimbal lock), far from our
+$\theta \approx 2^\circ$.
+
+\subsection{Navigation equations}
+The Earth-axis velocity is the body velocity rotated back with the transpose
+of the 3-2-1 rotation matrix ($c$ = cos, $s$ = sin):
+\begin{align}
+\dot n_{pos} &= u\,c\theta c\psi + v\,(s\phi s\theta c\psi - c\phi s\psi) + w\,(c\phi s\theta c\psi + s\phi s\psi)\label{eq:north}\\
+\dot e_{pos} &= u\,c\theta s\psi + v\,(s\phi s\theta s\psi + c\phi c\psi) + w\,(c\phi s\theta s\psi - s\phi c\psi)\label{eq:east}\\
+\dot h &= u\sin\theta - v\sin\phi\cos\theta - w\cos\phi\cos\theta\label{eq:hdot}
+\end{align}
+Check: wings level with no sideslip ($\phi = 0$, $v = 0$, $u = V\cos\alpha$,
+$w = V\sin\alpha$) gives $\dot h = V\sin(\theta - \alpha) = V\sin\gamma$: the
+aircraft climbs when the flight-path angle $\gamma = \theta - \alpha$ is
+positive.
+
+\subsection{Airspeed, angle of attack and sideslip}
+The course code integrates $V, \alpha, \beta$ instead of $u, v, w$, because
+the wind-tunnel tables are read in $\alpha$ and $\beta$ and $V$ sets
+$\bar q$. With $u = V\cos\alpha\cos\beta$, $v = V\sin\beta$,
+$w = V\sin\alpha\cos\beta$, differentiating $V^2 = u^2 + v^2 + w^2$,
+$\tan\alpha = w/u$ and $\sin\beta = v/V$ gives
+\begin{align}
+\dot V &= (u\dot u + v\dot v + w\dot w)/V\label{eq:Vdot}\\
+\dot\alpha &= (u\dot w - w\dot u)/(u^2 + w^2)\label{eq:alphadot}\\
+\dot\beta &= (V\dot v - v\dot V)/(V^2\cos\beta)\label{eq:betadot}
+\end{align}
+All 12 equations were checked line by line against \texttt{nlplant.c}
+(\texttt{Udot, Vdot, Wdot; vt\_dot, alpha\_dot, beta\_dot; Pdot, Qdot, Rdot;
+phidot, thetadot, psidot; nposdot, eposdot, altdot}).
+
+\subsection{Planar models}
+The outline asks for a simplified model valid in one plane. Following the
+project description (``longitudinal/lateral plane''), ``horizontal'' is
+taken to mean the longitudinal plane; both planar models are given. Around
+wings-level trim the motion separates into a longitudinal part in the
+aircraft's plane of symmetry and a lateral part out of it.
+
+\paragraph{Longitudinal model.} With wings level and no sideslip, rolling
+or yawing ($v = 0$, $p = r = 0$, $\phi = \psi = 0$), the side-force, roll and
+yaw equations reduce to $0 = Y$, $0 = L$, $0 = N$ and drop out, leaving five
+states ($u, w, q, \theta, h$, or $V, \alpha, q, \theta, h$):
+\begin{align}
+m(\dot u + qw) &= X + T - mg\sin\theta\\
+m(\dot w - qu) &= Z + mg\cos\theta\\
+I_y\dot q &= M\\
+\dot\theta &= q\\
+\dot h &= u\sin\theta - w\cos\theta
+\end{align}
+In $V, \alpha$ form: $\dot V = (u\dot u + w\dot w)/V$ and
+$\dot\alpha = (u\dot w - w\dot u)/V^2$.
+
+\paragraph{Lateral model.}
+With the longitudinal motion held at trim ($u = U_e$, $w = W_e$,
+$\theta = \theta_e$, $q = 0$), only $v$ (or $\beta$), $p, r, \phi, \psi$
+change:
+\begin{align}
+m(\dot v + rU_e - pW_e) &= Y + mg\sin\phi\cos\theta_e\\
+I_x\dot p - I_{xz}\dot r &= L\\
+I_z\dot r - I_{xz}\dot p &= N\\
+\dot\phi &= p + r\cos\phi\tan\theta_e\\
+\dot\psi &= r\cos\phi/\cos\theta_e
+\end{align}
+For small sideslip, $v = V\sin\beta \approx V\beta$.
+
+The split is exact only while the other plane stays still: in a banked turn
+the pitch loop must add lift (load factor $n = 1/\cos\phi$), so the two
+planes couple again, one reason the nonlinear tests in 3f differ from the
+linear ones.
+
+% ============================================================
+\section{Simulink model and validation (outline item 1b)}\label{sec:1b}
+\subsection{Course model check (Step 0)}  % DONE
+The course simulation was run in MATLAB R2026a with the HIFI model, trimmed
+at the chosen point, and flown for 30 s with no control input.
+Figure~\ref{fig:step0} and Table~\ref{tab:step0} show that every state stays
+within small bounds of trim. The small transients come from the HIFI trim
+residual ($3.804\times10^{-6}$), which acts as a tiny initial disturbance:
+a lightly damped Dutch roll with a period of about 2 s, a heavily damped
+short period, the start of the phugoid, and a slow spiral drift. The LOFI
+model, whose trim residual is $1.120\times10^{-27}$, gives perfectly
+constant states, which confirms this explanation.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step0/step0_hifi_trim_hold.png}{0.95\textwidth}
+  \caption{HIFI F-16 trimmed at 10,000 ft and 600 ft/s, 30 s with no
+  control input (two panels per mode).}
+  \label{fig:step0}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Largest change from trim in the 30-s no-input run (HIFI).}
+  \label{tab:step0}
+  \begin{tabular}{lrr}
+    \toprule
+    State & Trim value & Largest change\\
+    \midrule
+    $V$ (ft/s) & 600.000 & 0.256\\
+    $h$ (ft) & 10,000.000 & 5.357\\
+    $\alpha$ (deg) & 2.066 & 0.040\\
+    $\theta$ (deg) & 2.066 & 0.069\\
+    $\beta$ (deg) & 0.000 & 0.009\\
+    $\phi$ (deg) & 0.000 & 0.248\\
+    $\psi$ (deg) & 0.000 & 0.807\\
+    $p$ (deg/s) & 0.000 & 0.065\\
+    $q$ (deg/s) & 0.000 & 0.132\\
+    $r$ (deg/s) & 0.000 & 0.048\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Own model and superblock (items 1b and 2c)}  % DONE Nov 29
+An alternative nonlinear model was written from our own derivation and
+built in Simulink (\texttt{F16\_ours.slx}). It does not call the course
+aircraft code: the 43 HIFI wind-tunnel tables are read directly from the
+course \texttt{.dat} files and interpolated in MATLAB (the same N-dimensional
+linear interpolation as the course code), so no C compiler is needed.
+Following item 2c, each force and moment term has its own Simulink block
+(Atmosphere, Leading-edge flap, Aerodynamic coefficients, Aero forces, Aero
+moments, Thrust force, Gravity force, Total force), connected to the
+Equations of motion block of item 1b (the 12 equations of
+Section~\ref{sec:1a}) and its integrator; all of them are grouped into one
+superblock, \emph{F-16 nonlinear (ours)}.
+
+Two checks were made against the course model \texttt{nlplant}:
+\begin{enumerate}
+  \item State derivatives at the trim point and at 200 random flight states
+        (altitude 5,000--40,000 ft, speed 300--900 ft/s, $\alpha$ from
+        $-15^\circ$ to $40^\circ$, $\beta$ up to $\pm25^\circ$, all controls
+        and rates varied): largest difference $6.12\times10^{-16}$ at trim and
+        $2.27\times10^{-13}$ overall, i.e.\ identical to rounding.
+  \item A 10-s flight from trim with $1^\circ$ elevator, aileron and rudder
+        doublets (Figure~\ref{fig:superblock}), the same kind of test input the
+        course simulation applies~\cite{russell2003} and a standard input for
+        exciting aircraft modes~\cite{klein2006}: the superblock and the course
+        model, flown with the same inputs, differ by at most
+        $7.914\times10^{-4}$ ft in altitude, $2.360\times10^{-3}$ deg/s in roll
+        rate and $1.684\times10^{-4}$ deg in $\alpha$, which is the
+        integration tolerance.
+\end{enumerate}
+This confirms that the derived equations and the force and moment build-up
+reproduce the course model, so the linear model of Section~\ref{sec:2d},
+obtained from the course model, is also the linear model of our equations.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step1b/step1b_superblock_vs_course.png}{0.95\textwidth}
+  \caption{Our superblock (solid) against the course model (dashed):
+  elevator (1--3 s), aileron (4--6 s) and rudder (7--9 s) doublets from trim.}
+  \label{fig:superblock}
+\end{figure}
+
+% ============================================================
+\section{Forces, moments and trim (outline item 2c)}\label{sec:2c}  % DONE
+\subsection{Forces and moments acting on the aircraft}
+The course model \texttt{nlplant} computes the forces and moments in four
+steps at every time step.
+
+\paragraph{Atmosphere.} From the altitude and airspeed, a standard
+atmosphere gives the air density $\rho$, the static pressure $P_s$ and the
+Mach number, and hence the dynamic pressure $\bar q = \tfrac12\rho V^2$
+(316.403 lb/ft$^2$ at the trim point).
+
+\paragraph{Aerodynamic coefficients.} The non-dimensional coefficients are
+read from the wind-tunnel tables~\cite{nguyen1979} as functions of $\alpha$,
+$\beta$ and the surface deflections, and the HIFI model adds the increments
+due to the leading-edge flap. Rate (damping) terms are added in
+non-dimensional form, for example
+\begin{equation}
+C_{X,tot} = C_X + \Delta C_{X,lef} + \frac{\bar c}{2V}\,C_{X_q}\,q,\qquad
+C_{m,tot} = C_m + C_{Z,tot}\,(x_{cg,ref} - x_{cg}) + \Delta C_{m,lef}
++ \frac{\bar c}{2V}\,C_{m_q}\,q + \dots
+\end{equation}
+and similarly for $C_Y, C_Z, C_l, C_n$, with the roll and yaw rate terms
+scaled by $b/(2V)$. The term $C_{Z,tot}(x_{cg,ref} - x_{cg})$ (and the
+matching term in $C_n$) moves the moment reference from the data reference
+$0.35\,\bar c$ to the actual CG at $0.30\,\bar c$.
+
+\paragraph{Dimensional forces and moments.} The coefficients are multiplied
+by the full-size reference quantities:
+\begin{equation}
+(X, Y, Z) = \bar qS\,(C_X, C_Y, C_Z)_{tot},\qquad
+L = \bar qSb\,C_{l,tot},\quad M = \bar qS\bar c\,C_{m,tot},\quad
+N = \bar qSb\,C_{n,tot}.
+\end{equation}
+
+\paragraph{Thrust and gravity.} Thrust is commanded directly in pounds
+(1,000--19,000 lb, no engine dynamics) and acts along the body $x$-axis
+through the CG, so it adds $T/m$ to $\dot u$ and no moment. Gravity enters
+through the $g\sin\theta$, $g\sin\phi\cos\theta$ and $g\cos\phi\cos\theta$
+terms of equations (\ref{eq:udot})--(\ref{eq:wdot}).
+
+These forces and moments feed the 12 equations of Section~\ref{sec:1a}. In our own Simulink model each term is a separate block, grouped with the equations of motion into one superblock (Section~\ref{sec:1b}).
+
+\subsection{Trim}
+The trim routine of the course package (\texttt{trim\_F16.m} calling
+\texttt{fminsearch} on \texttt{trimfun.m}) adjusts thrust, elevator,
+aileron, rudder and $\alpha$ until all state derivatives are as close to zero
+as possible. The trim cost is a weighted sum of squared state derivatives.
+Table~\ref{tab:trim} gives the results for both models.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Trim, steady wings-level flight, \SI{10000}{ft}, \SI{600}{ft/s}
+  (MATLAB R2026a).}
+  \label{tab:trim}
+  \begin{tabular}{lrrl}
+    \toprule
+    Quantity & LOFI & HIFI & Unit\\
+    \midrule
+    Mach & 0.557 & 0.557 & --\\
+    Dynamic pressure $\bar q$ & 316.403 & 316.403 & lb/ft$^2$\\
+    $\alpha = \theta$ & 2.058 & 2.066 & deg\\
+    Thrust & 2,335.757 & 2,331.901 & lb\\
+    Elevator & $-1.883$ & $-1.573$ & deg\\
+    Aileron & 0.000 & $-0.083$ & deg\\
+    Rudder & 0.000 & 0.006 & deg\\
+    Leading-edge flap & 0.000 & 2.333 & deg\\
+    Trim cost & $1.120\times10^{-27}$ & $3.804\times10^{-6}$ & --\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The lower LOFI cost does not mean LOFI is more accurate: it is a simpler
+model that the search can balance exactly, while HIFI's larger tables and
+leading-edge flap leave a small residual. The leading-edge flap is
+scheduled automatically,
+$\delta_{LEF} = 1.38\,\alpha_{\mathrm{deg}} - 9.05\,\bar q/P_s + 1.45
+= 2.333^\circ$ at this point. HIFI's flap and table data give slightly more
+lift, so HIFI needs less thrust and less nose-up elevator than LOFI.
+At trim the forward force balance gives $X + T = W\sin\theta = 738.692$ lb,
+so the body-axis aerodynamic force is $X = -1{,}593.209$ lb (mostly drag),
+and $Z = -W\cos\theta = -20{,}477.040$ lb; all moments are zero.
+
+% ============================================================
+\section{Linear model and open-loop analysis (outline item 2d)}\label{sec:2d}
+% DONE for the numbers (Ogechi longitudinal, Pooria lateral write-up)
+\subsection{Linearization method}
+The linear model $\dot x = Ax + Bu$ was obtained by numerically
+differentiating the course nonlinear model (\texttt{nlplant}) at the HIFI
+trim point with central differences,
+$\partial f/\partial x_j \approx [f(x + h e_j) - f(x - h e_j)]/(2h)$,
+with the leading-edge flap held at its trim value. This replaces the
+package's \texttt{FindF16Dynamics.m}, which relies on MATLAB functions that
+no longer exist. Step 1b confirms that our derived equations reproduce the
+model that was linearized.
+
+\subsection{Longitudinal model}
+With $x_{lon} = [V\ (\mathrm{ft/s}),\ \alpha\ (\mathrm{rad}),\ \theta\
+(\mathrm{rad}),\ q\ (\mathrm{rad/s})]^T$ and $u_{lon} = [T\ (\mathrm{lb}),\
+\delta_e\ (\mathrm{deg})]^T$:
+\begin{equation}
+A_{lon} = \begin{bmatrix}
+-0.012 & 13.118 & -32.170 & -0.568\\
+-1.780\times10^{-4} & -0.943 & 0 & 0.930\\
+0 & 0 & 0 & 1\\
+0 & -0.762 & 0 & -1.223
+\end{bmatrix},\quad
+B_{lon} = \begin{bmatrix}
+1.569\times10^{-3} & 0.131\\
+-9.436\times10^{-8} & -2.127\times10^{-3}\\
+0 & 0\\
+0 & -0.204
+\end{bmatrix}
+\end{equation}
+
+Reading the main entries: $\partial\dot V/\partial\theta = -32.170 = -g$
+(raising the nose makes gravity slow the aircraft);
+$\partial\dot q/\partial\alpha = -0.762$ (an increase in $\alpha$ pushes the
+nose back down: static stability); $\partial\dot q/\partial q = -1.223$
+(pitch damping); $\partial\dot\alpha/\partial q = 0.930$ (pitching the nose
+up raises $\alpha$). In $B_{lon}$, $\partial\dot q/\partial\delta_e =
+-0.204$ rad/s$^2$ per degree: a positive (trailing-edge-down) elevator
+deflection pitches the nose down, and $\partial\dot V/\partial T =
+1.569\times10^{-3}$ ft/s$^2$ per lb $= 1/m$.
+
+\subsection{Lateral model}
+With $x_{lat} = [\beta\ (\mathrm{rad}),\ \phi\ (\mathrm{rad}),\ p\
+(\mathrm{rad/s}),\ r\ (\mathrm{rad/s})]^T$ and $u_{lat} = [\delta_a,\
+\delta_r\ (\mathrm{deg})]^T$:
+\begin{equation}
+A_{lat} = \begin{bmatrix}
+-0.266 & 0.054 & 0.036 & -0.994\\
+0 & 0 & 1 & 0.036\\
+-30.789 & 0 & -3.207 & 0.583\\
+8.493 & 0 & -0.022 & -0.441
+\end{bmatrix},\quad
+B_{lat} = \begin{bmatrix}
+2.606\times10^{-4} & 7.331\times10^{-4}\\
+0 & 0\\
+-0.720 & 0.138\\
+-0.031 & -0.068
+\end{bmatrix}
+\end{equation}
+Reading the main entries: $\partial\dot p/\partial\beta = -30.789$ (a
+sideslip rolls the aircraft away from it, the dihedral effect);
+$\partial\dot r/\partial\beta = 8.493$ (a sideslip yaws the nose back into
+the wind, directional or ``weathercock'' stability);
+$\partial\dot p/\partial p = -3.207$ (roll damping);
+$\partial\dot r/\partial r = -0.441$ (yaw damping);
+$\partial\dot\beta/\partial r = -0.994$ (yawing changes the sideslip);
+$\partial\dot\beta/\partial\phi = 0.054 = g\cos\theta/V$ (a bank lets gravity
+pull the aircraft sideways). In $B_{lat}$, $\partial\dot p/\partial\delta_a
+= -0.720$ rad/s$^2$ per degree (positive aileron rolls left) and
+$\partial\dot r/\partial\delta_r = -0.068$ (positive rudder yaws the nose
+left); the rudder also produces some roll ($0.138$).
+
+The lateral matrix has three modes (Table~\ref{tab:modes}): a lightly
+damped \textbf{Dutch roll} ($\lambda = -0.378 \pm j3.060$, $\omega_0 = 3.083$
+rad/s, $\zeta = 0.123$, $P = 2.053$ s), in which the nose wags while the
+wings rock; a fast \textbf{roll} mode ($\lambda = -3.144$, $\tau = 0.318$ s),
+the settling of the roll rate after an aileron input; and a slow, stable
+\textbf{spiral} mode ($\lambda = -0.014$, $T_{1/2} = 50.811$ s), a gentle
+drift in bank and heading. The Dutch roll damping is the lateral weak point
+(see the flying-quality check, Table~\ref{tab:fq}).
+
+\subsection{Linear Simulink blocks}
+As required by item 2d, the linear models were built as Simulink blocks
+(\texttt{F16\_linear\_lon.slx} and \texttt{F16\_linear\_lat.slx}): the control
+inputs pass through the course model's actuators, $20.2/(s+20.2)$ (no actuator
+on thrust, as in the course model), into a State-Space block holding $A$ and $B$,
+with outputs converted to degrees. Each block was checked against MATLAB's
+\texttt{lsim} for a $1^\circ$ surface step (Figure~\ref{fig:linblocks}); the
+largest differences, $1.84\times10^{-4}$ (longitudinal) and
+$3.51\times10^{-4}$ (lateral), are about a millionth of the signal sizes and
+come from reading the variable-step solution at even time steps. These blocks
+are used for the linear tests of Section~\ref{sec:3e}.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step2d_blocks/F16_linear_lon_check.png}{0.48\textwidth}\hfill
+  \figorbox{figures/step2d_blocks/F16_linear_lat_check.png}{0.48\textwidth}
+  \caption{Linear Simulink blocks (solid) against \texttt{lsim} (dashed):
+  $+1^\circ$ elevator step (left) and $+1^\circ$ aileron step (right).}
+  \label{fig:linblocks}
+\end{figure}
+
+\subsection{Open-loop modes}
+Each mode is described by its eigenvalue $\lambda = \xi \pm j\eta$, following
+the course notation~\cite{zhang_lectures}: the real part $\xi$ sets decay
+($\xi<0$) or growth ($\xi>0$) and the imaginary part $\eta$ sets the
+oscillation. From it,
+\begin{equation}
+\omega_0 = \sqrt{\xi^2 + \eta^2},\qquad \zeta = -\xi/\omega_0,\qquad
+P = 2\pi/\eta,\qquad T_{1/2} = \ln 2/|\xi| = 0.693/|\xi|,
+\end{equation}
+and for a non-oscillating mode the time constant is $\tau = 1/|\xi|$.
+For example, the short period has $\xi = -1.083$, $\eta = 0.831$, so
+$\omega_0 = 1.365$ rad/s, $\zeta = 0.793$, $P = 7.561$ s and
+$T_{1/2} = 0.640$ s. (MATLAB's \texttt{damp} function calls $\omega_0$
+``Wn''.)
+
+\begin{table}[htbp]
+  \centering
+  \caption{Open-loop modes, HIFI, 10,000 ft, 600 ft/s.}
+  \label{tab:modes}
+  \begin{tabular}{lcrrrr}
+    \toprule
+    Mode & $\lambda = \xi \pm j\eta$ & $\omega_0$ (rad/s) & $\zeta$ & $P$ (s) & $T_{1/2}$ or $\tau$ (s)\\
+    \midrule
+    Short period & $-1.083 \pm j0.831$ & 1.365 & 0.793 & 7.561 & $T_{1/2}$ 0.640\\
+    Phugoid & $-0.006 \pm j0.048$ & 0.048 & 0.114 & 130.686 & $T_{1/2}$ 125.685\\
+    Dutch roll & $-0.378 \pm j3.060$ & 3.083 & 0.123 & 2.053 & $T_{1/2}$ 1.835\\
+    Roll & $-3.144$ & -- & -- & -- & $\tau$ 0.318\\
+    Spiral & $-0.014$ & -- & -- & -- & $T_{1/2}$ 50.811\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+All poles lie in the left half-plane (Figure~\ref{fig:poles}), so the bare
+aircraft is stable. The elevator step (Figure~\ref{fig:step}) shows a
+well-damped short period and a lightly damped phugoid of about 131 s; the
+large long-term amplitudes in the 300-s response are outside the range in
+which the linear model is valid.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step2d/step2d_Open-loop_poles.png}{0.7\textwidth}
+  \caption{Open-loop poles (crosses: longitudinal; circles: lateral).}
+  \label{fig:poles}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step2d/step2d_Elevator_step_10_s.png}{0.48\textwidth}\hfill
+  \figorbox{figures/step2d/step2d_Elevator_step_300_s.png}{0.48\textwidth}
+  \caption{Linear longitudinal response to a $+1^\circ$ elevator step:
+  10 s (short period, left) and 300 s (phugoid, right).}
+  \label{fig:step}
+\end{figure}
+
+\subsection{Flying qualities}
+The modes were compared with the MIL-F-8785C Level 1 limits for a Class IV
+aircraft~\cite{milf8785c}, as presented in the course~\cite{zhang_lectures} and in Stevens and Lewis~\cite{stevens2016}. The control anticipation parameter
+is $\mathrm{CAP} = \omega_{0,sp}^2/(n/\alpha) = 1.365^2/17.554 = 0.106$,
+with $n/\alpha = 17.554$ g/rad, the load factor (lift over weight) gained per radian of angle of attack.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Flying-quality check, Level 1, Class IV.}
+  \label{tab:fq}
+  \begin{tabular}{lrccc}
+    \toprule
+    Criterion & Value & Cat.\ A limit & Cat.\ B limit & A / B\\
+    \midrule
+    Short-period $\zeta$ & 0.793 & 0.35--1.3 & 0.3--2.0 & pass / pass\\
+    CAP (1/s$^2$ per g) & 0.106 & 0.28--3.6 & 0.085--3.6 & \textbf{fail} / pass\\
+    Phugoid $\zeta$ & 0.114 & $>0.04$ & $>0.04$ & pass / pass\\
+    Dutch roll $\zeta$ & 0.123 & $\ge 0.19$ & $\ge 0.08$ & \textbf{fail} / pass\\
+    Dutch roll $\zeta\omega_0$ (rad/s) & 0.378 & $\ge 0.35$ & $\ge 0.15$ & pass / pass\\
+    Dutch roll $\omega_0$ (rad/s) & 3.083 & $\ge 1.0$ & $\ge 0.4$ & pass / pass\\
+    Roll $\tau$ (s) & 0.318 & $\le 1.0$ & $\le 1.4$ & pass / pass\\
+    Spiral & stable & -- & -- & pass / pass\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The bare aircraft meets Level 1 for Category B (cruise) but fails
+Category A (precise tasks) on CAP and Dutch roll damping. This motivates a
+pitch stability augmentation system and a yaw damper in Section~3.
+
+% ============================================================
+\section{Longitudinal SAS and autopilots}\label{sec:3lon}
+Following Lectures 9 and 10~\cite{zhang_lectures}, the flight control system
+has an inner loop, the stability augmentation system (SAS), designed first,
+and outer autopilot loops designed around the augmented aircraft. Each loop
+consists of the controller, the actuator (servo), the aircraft and the sensor.
+The elevator servo is the course model's actuator, $20.2/(s+20.2)$; the
+sensors are modelled as unit gains because they are much faster than the
+aircraft.
+
+\subsection{Pitch SAS (Step 3 design, part 1)}  % DONE Nov 29
+\paragraph{Requirement.} The bare aircraft fails Category A only on CAP
+(0.106 $<$ 0.28, Table~\ref{tab:fq}); its short-period damping (0.793) is
+already within limits. Since $\mathrm{CAP} = \omega_{0,sp}^2/(n/\alpha)$ and
+$n/\alpha = 17.554$ g/rad is fixed by the aerodynamics, the short-period
+frequency must rise to at least $\sqrt{0.28\times17.554} = 2.217$ rad/s.
+Pitch-rate feedback alone (the pitch damper of Lecture 10) mainly adds
+damping; angle-of-attack feedback is needed to raise the frequency.
+
+\paragraph{Control law.} With $+\delta_e$ pitching the nose down,
+\begin{equation}
+\delta_e = \delta_{e,pilot} + K_\alpha\,\alpha + K_q\,q,
+\end{equation}
+with $\alpha$ in degrees and $q$ in deg/s. In root-locus form
+$1 + K L(s) = 0$, the loop transfer function is $L(s) = -G(s)$, so the gains are
+positive here; Lecture 10 writes the F-16 pitch-damper gain as negative because
+its diagram subtracts the feedback, which is the same physical direction.
+
+\paragraph{Design.} Two loops were closed in sequence with the root locus:
+\begin{enumerate}
+  \item $\alpha$ loop (Figure~\ref{fig:rl1}): $K_\alpha = 0.661$ deg/deg moves
+        the short-period poles from $-1.083 \pm j0.831$ to give
+        $\omega_{0,sp} = 3.000$ rad/s, with the damping falling to 0.311;
+  \item $q$ loop on the $\alpha$-augmented aircraft (Figure~\ref{fig:rl2}):
+        $K_q = 0.237$ deg/(deg/s) restores the damping to $\zeta_{sp} = 0.700$.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step3_pitchSAS/step3_pitchSAS_Root_locus_alpha_loop.png}{0.48\textwidth}\hfill
+  \figorbox{figures/step3_pitchSAS/step3_pitchSAS_Root_locus_q_loop.png}{0.48\textwidth}
+  \caption{Root loci of the pitch SAS: $\alpha$ loop (left) and $q$ loop
+  (right). Crosses: poles before the loop is closed; squares: chosen gain.}
+  \label{fig:rl1}\label{fig:rl2}
+\end{figure}
+
+\paragraph{Result.}
+\begin{table}[htbp]
+  \centering
+  \caption{Longitudinal modes and flying qualities, bare aircraft and with
+  the pitch SAS (Level 1, Class IV).}
+  \label{tab:sas}
+  \begin{tabular}{lcc}
+    \toprule
+     & Bare aircraft & With pitch SAS\\
+    \midrule
+    Short period $\lambda$ & $-1.083 \pm j0.831$ & $-2.599 \pm j2.652$\\
+    $\omega_{0,sp}$ (rad/s), $\zeta_{sp}$ & 1.365, 0.793 & 3.713, 0.700\\
+    Phugoid $\lambda$ & $-0.006 \pm j0.048$ & $-0.006 \pm j0.064$\\
+    $\omega_{0,ph}$ (rad/s), $\zeta_{ph}$ & 0.048, 0.114 & 0.064, 0.088\\
+    CAP (1/s$^2$ per g) & 0.106 & 0.786\\
+    Category A (short-period $\zeta$, CAP, phugoid $\zeta$) & \textbf{fail} (CAP) & pass\\
+    Category B & pass & pass\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+With the SAS the aircraft meets Level 1 for Category A in the longitudinal
+axis (Table~\ref{tab:sas}). Figure~\ref{fig:sasstep} compares the response to
+a $-1^\circ$ elevator step: with the SAS the angle of attack reaches 95\% of
+its value in about 1.2 s with a small overshoot, against about 3 s for the
+bare aircraft, and the pitch-rate overshoot is well damped. The augmented
+aircraft is stiffer, so the same elevator input gives a smaller angle of
+attack (about $1^\circ$ instead of $6^\circ$); the command scaling is provided
+by the outer autopilot loops. The phugoid damping falls slightly (0.114 to
+0.088) but stays above the 0.04 limit.
+
+\begin{figure}[htbp]
+  \centering
+  \figorbox{figures/step3_pitchSAS/step3_pitchSAS_Step_bare_vs_SAS.png}{0.48\textwidth}\hfill
+  \figorbox{figures/step3_pitchSAS/step3_pitchSAS_Normalized_alpha_response.png}{0.48\textwidth}
+  \caption{Response to a $-1^\circ$ elevator step, linear model: absolute
+  (left) and normalised by the final value (right).}
+  \label{fig:sasstep}
+\end{figure}
+
+\subsection{Pitch-attitude, altitude and speed hold (Step 3 design, parts 2--4)}
+\todo{Ogechi: pitch-attitude hold, altitude hold, speed hold (PI). Test
+commands: $5^\circ$ pitch, 100 m (330 ft) altitude, 10 m/s (33 ft/s) speed.
+Sources: Lectures 9--10~\cite{zhang_lectures}, Stevens and Lewis~\cite{stevens2016}.}
+
+% ============================================================
+\section{Lateral SAS and autopilot}\label{sec:3lat}
+\todo{Pooria: yaw damper / roll SAS (LQR/LQI), roll-angle hold. Test
+command: $5^\circ$ roll.}
+
+% ============================================================
+\section{Linear controllers on the linear aircraft (outline item 3e)}\label{sec:3e}
+\todo{Both: step responses, rise time, overshoot, settling time.}
+
+% ============================================================
+\section{Linear controllers on the nonlinear aircraft (outline item 3f)}
+\todo{Both: same tests on the course nonlinear simulation; compare with 3e.
+Note: the course Simulink files must first be saved as .slx in our own
+folder.}
+
+% ============================================================
+\section{Conclusions (outline item 3g)}
+\todo{Both: write last.}
+
+% ============================================================
+\section{Measurement noise, unmodelled dynamics and nonlinearities
+(outline item 3h)}\label{sec:3h}
+\todo{Both: sensor noise, actuator limits, linear-model validity range,
+gain scheduling across trim points.}
+
+% ============================================================
+\section{Limitations}  % DONE
+The aerodynamic data have no Mach dependence and are trusted only for
+$0.1 \le M \le 0.6$. The course Simulink models were last saved in
+Simulink 5.0 (2003), and MATLAB R2026a gives a compatibility warning when it
+opens them. The warning does not affect the trim, which is computed by
+MATLAB code calling the aircraft model directly; the 30-s simulation stayed
+within small bounds of trim, and the linearization, which also calls the
+aircraft model directly, reproduced the same trim values.
+
+% ============================================================
+\section{Individual contributions}
+% As in the project roadmap (Nov 29); to be updated at the end.
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{llp{6.5cm}}
+    \toprule
+    Outline item & Owner & Task\\
+    \midrule
+    0 & Both & Run the course F-16 code; shared GitHub repository\\
+    1a & Ogechi; Pooria (review, lateral part) & 6-DOF equations and planar simplifications\\
+    2c (trim) & Ogechi & Choose and justify the trim point\\
+    1b & Ogechi & Own Simulink 6-DOF block; comparison with course model\\
+    2c & Pooria & Force and moment blocks (aero, thrust, gravity)\\
+    2d (long.) & Ogechi & Linearization; longitudinal model and modes\\
+    2d (lat.) & Pooria & Linearization; lateral model and modes\\
+    3 (long.) & Ogechi & $\alpha$/$q$ SAS, flying qualities; pitch, altitude, speed hold\\
+    3 (lat.) & Pooria & Roll SAS (LQR/LQI); roll-angle hold\\
+    3e/3f & Both & Controllers on the linear and nonlinear models\\
+    3g/3h & Both & Conclusions; noise and nonlinearity discussion\\
+    4 & Both & Code package, report, slides\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+Report compiled by Pooria Saberi, who also takes on a larger share of the report writing (agreed Nov 29).
+
+% ============================================================
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+% ============================================================
+\appendix
+\section{Code}
+\begin{tabular}{ll}
+\texttt{course\_model/} & Russell (2003) package, unchanged\\
+\texttt{sim/F16\_step0\_report\_figure.m} & Step 0 report figure and table\\
+\texttt{linear/F16\_step2d\_linearize.m} & Trim, linearization, modes, flying qualities\\
+\end{tabular}
+
+\section{Notes on running the 2003 course code in MATLAB R2026a}
+\begin{itemize}
+  \item \texttt{runF16Sim.m} uses \texttt{break} outside a loop in three
+        places (lines 70, 108, 160); current MATLAB rejects this, so these were
+        changed to \texttt{return} in our working copy (the original is kept
+        unchanged in \texttt{course\_model/}).
+  \item \texttt{FindF16Dynamics.m} relies on functions that no longer exist
+        in MATLAB; it was replaced by \texttt{F16\_step2d\_linearize.m}.
+  \item \texttt{graphF16.m} always labels its legends ``LOFI'' and ``HIFI'',
+        whichever model was run; with a single run the label is wrong, and the
+        dotted line in its 3-D plot is the ground track drawn 2,000 ft below the
+        lowest altitude, not a second model. Our report figures are therefore
+        produced by our own script with correct labels.
+  \item The Simulink models were last saved in Simulink 5.0 and produce a
+        compatibility warning; see the Limitations section.
+\end{itemize}
+
+\end{document}

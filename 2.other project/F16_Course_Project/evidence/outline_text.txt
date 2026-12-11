@@ -1,0 +1,107 @@
+PAGE 1
+MECH 6091 – Flight Control Systems                                                                                              Fall 2026 
+_________________________________________________________________________________ 
+ 
+ 
+Concordia University 
+Gina Cody School of Engineering and Computer Science 
+Department of Mechanical, Industrial and Aerospace Engineering 
+ 
+MECH 6091 – FLIGHT CONTROL SYSTEMS  
+ 
+OUTLINE FOR FINAL COURSE PROJECT 
+ 
+Professor: Youmin Zhang 
+ 
+Date issued: Sept. 4, 2026                       Date due: Dec. 10, 2026 
+ 
+ 
+Project Description 
+ 
+Please choose one of the following two options:  
+ 
+1) For the Q Ball-X4 quadrotor helicopter  platform available and used for the AERO 480 Lab in  the 
+course or the Quadcopter Model/Project available at Math Works’ MATLAB/Simulink tools, 1) 
+develop nonlinear and linearized mathematical model s; 2) design an autopilot ( flight controller, with 
+your own choice of control algorithm(s) to be used/developed ) in the longitudinal/lateral plane or both 
+longitudinal and lateral motions to make the vehicle follow a rectangular/circular trajectory 
+command/reference input; 3) implem ent, test and analyze your developed control algorithm(s) in the 
+Quadcopter. 
+2) For the F -16 aircraft given in the course website , 1) develop nonlinear and linearized mathematical 
+models; 2) design an autopilot (flight controller, with your own choice of control algorithm(s) to be 
+used/developed) in the longitudinal/ lateral plane or both longitudinal and lateral motions to make the 
+vehicle follow a step type, rectangular/circular trajectory command/reference input ; 3) implement, test 
+and analyze your developed control algorithm(s) in the F-16 nonlinear MATLAB/Simulink simulation 
+environment. 
+3) Based on the “Flight Dynamics & Control To olbox” available from 
+http://home.wanadoo.nl/dutchroll/download.html, develop nonlinear and linearized  mathematical 
+models and design an autopilot (flight controller , with your own choice of c ontrol algorithm(s) to be 
+used/developed) in the longitudinal/ lateral plane or both longitudinal and l ateral motions to make the 
+vehicle follow a step type command/reference input. 
+4) Propose your own project with a short project description and the names of the group members. 
+ 
+You must communicate your selection and group members ( maximum number is 3  in a group) in writing to 
+me through email by/before Midterm Exam on Oct. 29, 2026 at 5:30pm. If you select 4) you have to send me 
+a written proposal in a doc/ pdf document. If you select 2 ) or 3) you should look into the codes and references  
+posted in the course webpage for further information and to the steps to be followed indicated below.  
+ 
+Step 1 – Rigid Body Airplane/Quadrotor Model 
+ 
+1. Model the dynamics of the airplane in the horizontal, lateral or both planes . 
+ 
+a) Derive the nonlinear differential equations of motion of a rigid body with six degrees of 
+freedom. Assume the motion is in a horizontal or lateral plane  and obtain a simplified model 
+valid in that plane.  
+ 
+PAGE 2
+MECH 6091 – Flight Control Systems                                                                                              Fall 2026 
+_________________________________________________________________________________ 
+ 
+ 
+b) Build an alternative MATLAB/Simulink simulation model for the mathematical model you 
+obtained and compare with the available MATLAB/Simulink model. 
+ 
+Step 2 – Vehicle Model in the Horizontal or Lateral Plane  
+ 
+c) Determine all forces and moment s applied to the airplane you have chosen and include them in 
+the model you found in Step 1. Obtain a set of nonlinear differential equations describing the 
+airplane dynamics in the horizontal/lateral, or both planes. Build a Simulink block for each 
+force and moment term and connect them to the Simulink block you have built in Step 1. 
+Group all blocks into a superblock. 
+ 
+d) Linearize the dynamics of the a irplane for positions close to a chosen a steady state 
+equilibrium condition and for small angles of mot ion by computing stability derivatives. 
+Build a Simulink block for the linearized set of dynamics .  
+ 
+Step 3 – Autopilot (Flight Controller) Design 
+ 
+Assuming you are measuring the whole state, design an autopilot for the linearized/nonlin ear airplane 
+dynamics to make the airplane follow a step -type of command input with  constant velocity (of your 
+choice). You can use any controller design technique you wan t (feel free to use an existing technique as 
+described in the references or to do some research into new  design techniques). Build a Simulink block 
+for your autopilot to achieve good performance for the available , Qball-X4, F-16 or FDC 1.4 and/or your 
+own model. Show simulations of the closed-loop system for the following situations:  
+ 
+e) Linear Controller in feedback with linear airplane dynamics  
+ 
+f) Linear Controller in feedback with nonlinear airplane dynamics  
+ 
+g) What are your conclusions?  
+ 
+h) How would you modify your design to account for random errors in the measurements and 
+nonlinearities in the dynamics?  
+ 
+Step 4 – Final submission of your project work  
+ 
+Submit your project report  in electronic format  (Word or PDF format) , include the developed the 1) 
+MATLAB/Simulink codes  together with your 2)  final project  report (group report but stating 
+clearly each member ’s work and contribution) , 3) presentation slides  in PowerPoint format (as a 
+group) and 4) demos/videos to be uploaded on Moodle course website or through email .  
+ 
+Step 5 – Project presentation and flight test demonstration  
+ 
+We will schedule one d ay for presentation (Currently planning  at: 09:30-12:00, Dec. 10, 2026) of each 
+project’s outcomes through on-site (EV 12 -163). PowerPoint slides presentation ( around 20 min each 
+project group) with possible flight test demonstration or 3D visualization of a irplane motion are needed 
+for the project final presentation. 
+ 

@@ -1,0 +1,8 @@
+Step 1 — Save the trim evidence you already have
+Your run used the high-fidelity model, 10,000 ft altitude, 600 ft/s airspeed, steady wings-level trim, and no commanded disturbance. These values are calculated directly from your saved output: Airspeed \(V\), Altitude \(h\), Bank angle \(\phi\), Angle of attack \(\alpha\)
+
+The maximum airspeed deviation was 0.256 ft/s. The bank angle drifted to 0.248° without a commanded disturbance. Keep that number for your later comparison: it tells you how much roll motion was already present before introducing a roll command.
+
+In MATLAB R2022b, run the following in the Command Window. It reads the existing output, copies it into the project’s evidence folder, and saves the four-panel figure.
+
+Also record the quantities printed by the optimizer in trim/: thrust 2331.9013 lb, elevator −1.5727°, aileron −0.082828°, rudder +0.0062408°, angle of attack 2.0665°, leading-edge flap 2.3332°, and trim cost \(3.8041\times10^{-6}\). The trim cost describes the optimizer’s result. The table above describes what the nonlinear simulation actually did over the following 30 seconds.

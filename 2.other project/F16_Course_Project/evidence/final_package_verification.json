@@ -1,0 +1,63 @@
+{
+  "technical_checks": "PASS",
+  "original_course_files_unchanged": true,
+  "report_pages": 24,
+  "guide_pages": 5,
+  "presentation_slides": 21,
+  "matlab_experiments": 10,
+  "simulink_comparisons": 7,
+  "simulink_execution_mode": "MATLAB R2022b -nojvm -batch",
+  "fresh_delivery_checks": {
+    "design_reproduction": "PASS",
+    "perturbed_core_samples": 100,
+    "nominal_nonlinear_step_s": 120,
+    "saved_MATLAB_raw_trajectories_checked": 10
+  },
+  "fresh_simulink_checks": {
+    "F16_Linear_Autopilot": {
+      "duration_s": 10,
+      "altitude_max_difference_m": 1.1080619995482265e-06,
+      "speed_max_difference_ms": 7.29720768504194e-08,
+      "bank_max_difference_deg": 3.432846037260775e-08
+    },
+    "F16_Nonlinear_Autopilot": {
+      "duration_s": 10,
+      "altitude_max_difference_m": 1.3325166190043093e-06,
+      "speed_max_difference_ms": 8.462244504698902e-08,
+      "bank_max_difference_deg": 4.548149260126699e-07
+    },
+    "F16_Russell_Comparison": {
+      "duration_s": 10,
+      "altitude_max_difference_m": 1.3325166190043093e-06,
+      "speed_max_difference_ms": 8.462244504698902e-08,
+      "bank_max_difference_deg": 4.548149260126699e-07
+    },
+    "status": "PASS"
+  },
+  "full_duration_simulink_evidence": "Saved successful full comparisons; final fresh checks repeat 10 s of each of the three models.",
+  "primary_altitude_m": 10000,
+  "primary_speed_ms": 200,
+  "optional_corrected_C_compilation": "Not executed; no C compiler selected",
+  "pending_team_information": [
+    "Student IDs",
+    "Laura full name",
+    "Actual individual contributions"
+  ],
+  "media": {
+    "circle": {
+      "duration_s": 19.9999166,
+      "width": 1920,
+      "height": 1080,
+      "frame_rate": 12.00000480000192
+    },
+    "rectangle": {
+      "duration_s": 19.9999166,
+      "width": 1920,
+      "height": 1080,
+      "frame_rate": 12.00000480000192
+    }
+  },
+  "report_sha256": "d2afee86c20b192a3e2e5019969cd21db10d3d23a09102035c24cd2d5c8fea54",
+  "guide_sha256": "014e3090f0500fa4a0456d088dbda5a286c756a462d5790c92388117f5e3566b",
+  "presentation_sha256": "72a3702e52b013906ef46a6d23b0c91be987a3d3f7daa7a97b80bbf89a4c751f"
+}

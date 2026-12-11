@@ -1,0 +1,5 @@
+                               lon: [1x1 struct]
+                               lat: [1x1 struct]
+    controller_gain_max_difference: 0
+                            status: 'PASS'
+

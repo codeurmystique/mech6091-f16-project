@@ -1,0 +1,38 @@
+% Insert under the existing course item 3g heading. Requires graphicx and booktabs.
+\subsection*{Lateral bank-angle hold}
+A \(5^\circ\) bank command was applied at \(t=1\)~s to the linear lateral model
+and to the nonlinear HIFI aircraft. The trim altitude was \(10{,}000\)~ft and
+the trim airspeed was \(600\)~ft/s. Both runs used the same LQI gains, zero
+initial integral error, and a 30~s observation window. Thrust and elevator
+were held at trim in the nonlinear simulation.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+Metric & Linear (3e) & Nonlinear (3f)\\ \midrule
+Rise time, 10--90\% (s) & 1.8155 & 1.8154\\
+Settling time, \(5^\circ\pm0.1^\circ\) (s) & 3.39 & 3.39\\
+Overshoot (\%) & 0 & 0.000187\\
+Mean bank error in final second (deg) & \(2.58\times10^{-14}\) & \(-9.00\times10^{-6}\)\\
+Maximum airspeed departure (ft/s) & --- & 1.5044\\ \bottomrule
+\end{tabular}
+\end{center}
+Rise and settling times are measured relative to the command. The final error
+is reference minus true bank angle. Airspeed is absent from the four-state
+linear lateral model.
+
+\begin{center}
+\includegraphics[width=0.84\linewidth,height=0.36\textheight,keepaspectratio]{figures/step3g_bank.png}\\
+{\small Bank tracking and the pointwise difference between the two simulated responses.}
+\end{center}
+The linear model predicted the nonlinear bank transient closely at this trim.
+Measured after command onset, the maximum bank discrepancy was \(0.00169^\circ\);
+the rise times differed by approximately \(0.00010\)~s. The nonlinear model
+reached the same settling band at the same logged instant as the linear model.
+
+The bank and airspeed results support different conclusions. The bank command
+was tracked with negligible final error. Airspeed rose to \(601.5044\)~ft/s at
+\(t=30\)~s, giving a maximum observed departure of \(0.251\%\). It was still
+rising at the end of the record. This lateral loop therefore demonstrates
+accurate bank hold near the chosen trim; exact speed regulation would require
+evaluation with a longitudinal speed loop. The experiment establishes neither
+a long-duration speed bound nor performance at other trim conditions.

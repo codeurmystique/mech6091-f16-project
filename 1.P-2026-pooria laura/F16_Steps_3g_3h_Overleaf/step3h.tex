@@ -1,0 +1,96 @@
+% Insert below the existing Step 3h heading. Requires graphicx, amsmath, booktabs.
+\subsection*{Effect of random measurement errors}
+The true nonlinear aircraft states were logged independently of the signals
+supplied to the controller. In the test harness the measured lateral-state
+deviations were \(y_m=x_{\mathrm{lat}}+n\), with state order
+\([\Delta\beta,\Delta\phi,\Delta p,\Delta r]^T\). Independent, zero-mean
+Gaussian draws were held for \(0.01\)~s. The assumed standard deviations
+were \(0.05^\circ\) for sideslip, \(0.10^\circ\) for bank, and
+\(0.20^\circ/\mathrm{s}\) for each angular rate. These values define an
+illustrative sensitivity test; no sensor calibration data were available.
+
+For each of five seeds (101--105), the same noise sequence was used twice:
+once with direct measurement feedback and once with a first-order filter
+on each of the four measurements,
+\[
+  0.05\,\dot{\hat y}+\hat y=y_m.
+\]
+The filter time constant was \(0.05\)~s (cutoff approximately \(3.18\)~Hz).
+The reference and the signals used to score true tracking were kept outside
+the filter. Both cases used the saved controller gains and the same \(5^\circ\)
+command. A clean, unfiltered rerun reproduced the saved Step~3f bank and
+airspeed at all 3001 logged times. A second clean run isolated the filter's
+effect: adding the filter alone changed rise time from 1.8154 to 1.7914~s.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+Five-seed mean, \(5^\circ\) command & Direct feedback & Filtered feedback\\ \midrule
+True bank RMS error, 10--30 s (deg) & 0.01846 & 0.02158\\
+Aileron command variation, 10--30 s (deg/s) & 14.849 & 2.019\\
+Rudder command variation, 10--30 s (deg/s) & 10.431 & 1.396\\
+Overshoot (\%) & 1.021 & 1.205\\
+Settling time (s) & 3.354 & 3.348\\ \bottomrule
+\end{tabular}
+\end{center}
+For each run, RMS error was computed from true bank minus command over
+10--30~s. Command variation is the sum of absolute successive changes in
+the commanded surface deflection divided by the 20~s window. It measures
+high-frequency command activity upstream of the actuator. The filter reduced
+this activity by \(86.4\%\) for aileron and \(86.6\%\) for rudder. The price
+was a \(0.00312^\circ\) increase in mean true-bank RMS error and a small
+increase in overshoot. Filtering is justified here when smoother commands
+are a design priority. These five seeds characterize the specified noise
+case and do not establish a worst-case bound.
+
+\begin{center}
+\includegraphics[width=0.86\linewidth,height=0.31\textheight,keepaspectratio]{figures/measurement_noise.png}\\
+{\small A representative paired trial. True bank error and commanded aileron
+are shown on different time scales to expose rapid command changes.}
+\end{center}
+
+\ifdefined\stepGHstandalone\clearpage\fi
+\subsection*{Command amplitude, nonlinear coupling and actuator limits}
+Three clean nonlinear simulations used the same gains and trim; only the bank
+reference amplitude changed. For each amplitude \(a\), the linear comparison
+was obtained by scaling the saved zero-initial-condition \(5^\circ\) linear
+response by \(a/5^\circ\). Thrust and elevator remained at trim. Each run
+used the same 30~s horizon.
+
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}\toprule
+Command & Settling & \(\max|V-600|\) & Peak \(|\delta_a|\) & Peak \(|\delta_r|\)\\
+(deg) & (s) & (ft/s) & (deg) & (deg)\\ \midrule
+2.5 & 3.39 & 0.335 & 0.310 & 0.043\\
+5.0 & 3.39 & 1.504 & 0.539 & 0.093\\
+10.0 & 3.39 & 6.463 & 0.996 & 0.194\\ \bottomrule
+\end{tabular}
+\end{center}
+Settling uses a \(2\%\) band relative to each command. The maximum bank
+difference from the corresponding linear trace over \(t\geq1\)~s was
+\(0.00169^\circ\) in all three cases. That maximum occurred at the step
+instant, when all three nonlinear trajectories had already accumulated the
+same small pre-command drift. It does not measure a systematic increase
+in roll error with amplitude. Airspeed was the more sensitive indicator:
+doubling the command from \(5^\circ\) to \(10^\circ\) increased the peak
+speed departure by a factor of \(4.30\).
+\begin{center}
+\includegraphics[width=0.85\linewidth,height=0.33\textheight,keepaspectratio]{figures/nonlinear_command_sweep.png}\\
+{\small Airspeed departure and maximum linear/nonlinear bank difference
+across the three tested command amplitudes.}
+\end{center}
+\textbf{Design implications.} The three clean tests stayed below the course
+model's aileron and rudder position limits (\(21.5^\circ\), \(30^\circ\))
+and rate limits (\(80^\circ/\mathrm{s}\), \(120^\circ/\mathrm{s}\)).
+The largest observed applied rates in the clean sweep were
+\(6.31^\circ/\mathrm{s}\) and \(1.16^\circ/\mathrm{s}\), respectively.
+These runs do not exercise sustained saturation. If future tests reach a
+limit, the bank-error integrator can continue accumulating while the surface
+cannot follow its command. A subsequent test could compare integrator
+anti-windup with the present controller under that condition.
+
+If maintaining speed is a requirement, the next nonlinear test should
+include a longitudinal speed controller and a declared allowable speed error.
+Averaging across bank commands or retuning the roll gains alone would not
+demonstrate speed regulation. Testing gain scheduling would require several
+verified trim points and transition tests; the present amplitude sweep
+supports conclusions only at the stated trim.

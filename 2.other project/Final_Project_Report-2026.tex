@@ -1,0 +1,412 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,bm,booktabs,longtable,array,graphicx,float,xcolor,listings,hyperref,fancyhdr}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black,citecolor=blue!45!black}
+\definecolor{navy}{RGB}{8,55,82}
+\lstset{language=Matlab,basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible,keepspaces=true,commentstyle=\color{green!40!black},keywordstyle=\color{navy},showstringspaces=false}
+\setlength{\parskip}{5pt}\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\pagestyle{fancy}\fancyhf{}\lhead{MECH 6091 -- F-16 autopilot}\rhead{Fall 2026}\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+\newcommand{\dd}{\mathrm{d}}\newcommand{\sat}{\operatorname{sat}}\newcommand{\wrap}{\operatorname{wrap}}
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}\centering
+{\large Concordia University\\Gina Cody School of Engineering and Computer Science\\Department of Mechanical, Industrial and Aerospace Engineering\par}
+\vspace{22mm}
+{\Huge\bfseries F-16 Modelling and Autopilot Design\par}
+\vspace{7mm}{\Large Nonlinear dynamics, linearization, integral state feedback and trajectory tracking\par}
+\vspace{18mm}{\Large MECH 6091 -- Flight Control Systems\\Final Course Project, Fall 2026\par}
+\vspace{15mm}{\large Pooria Saberi\\Laura\par}
+\vspace{12mm}{\large Professor: Youmin Zhang\par}
+\vfill
+{\large Prepared: October 12, 2026\\Course submission deadline: December 10, 2026\par}
+\vspace{8mm}\small Team names follow the user's supplied information. Student IDs, Laura's full name and the individual contribution declaration require team completion before submission.
+\end{titlepage}
+\hypersetup{pageanchor=true}\pagenumbering{roman}
+\section*{Abstract}
+This project develops an independent six-degree-of-freedom F-16 model from the Russell (2003) course aerodynamic tables, derives the longitudinal and lateral perturbation models, and implements a fixed linear-quadratic-integral (LQI) autopilot in both MATLAB and Simulink. Altitude and speed use a two-input longitudinal controller; bank uses a two-input lateral controller. Nonlinear guidance converts course and geometric path errors into bounded bank commands. Actuator lags, position limits, rate limits and anti-windup are part of the implementation.
+The main operating point is 10,000 m altitude and 200 m/s speed. The base presentation's 300 m/s condition is retained as a comparison, but it is near Mach 1 in this atmosphere and the supplied coefficient tables have no Mach dependence. Thus 200 m/s is the more defensible main educational operating point. The leading-edge flap follows its quasi-steady schedule. The model retains coupling, asymmetric measured coefficients and nonzero lateral trim controls.
+The independent implementation matches the original MEX plant over 100 perturbed states with a maximum derivative difference of 2.27e-13. The nonlinear 200 m altitude step has a 2\% settling time of 46.16 s and 2.70\% overshoot. Circular and rounded-rectangular paths have post-30-s RMS errors of 4.87 m and 38.71 m, respectively. All reported values come from executed simulation files, not the base slides.
+
+\section*{Evidence and authorship statement}
+The 2026 outline controls the project scope. The supplied previous project is a reference for structure and control concepts, not evidence of this project's gains, simulation results, team membership or contribution. Original course files remain unchanged; new files live in a separate project folder. MATLAB R2022b executed the numerical experiments and the generated Simulink models. Raw data, controller matrices, deterministic seeds, logs and acceptance receipts accompany the report.
+Codex assisted with the derivations, implementation, analysis and artifact preparation. The team must independently review the work, reproduce the demonstrations, and provide an accurate individual contribution declaration consistent with course policy. No human contribution has been invented. No aircraft hardware testing or certification is claimed.
+\tableofcontents\newpage\pagenumbering{arabic}
+\section{Requirements, scope and design decisions}
+\subsection{Course requirements}
+The outline asks for (a) nonlinear six-degree-of-freedom equations and a plane simplification; (b) an alternative MATLAB/Simulink model compared with the supplied model; (c) forces and moments with connected Simulink blocks and a superblock; (d) trim, stability derivatives and a linear model; (e) a linear controller with a linear plant; (f) that controller with the nonlinear plant; (g) conclusions; and (h) modifications for measurement errors and nonlinearities. Electronic code, report, PowerPoint slides and demonstrations complete the submission. The outline's project-selection email is due before October 29, 2026 at 5:30 pm. The planned presentation is December 10, 2026, 09:30--12:00, EV 12-163, with approximately 20 minutes per group. The team must handle these administrative actions; this package does not submit or email anything.
+\subsection{Traceability}
+\begin{longtable}{p{.12\textwidth}p{.36\textwidth}p{.43\textwidth}}\toprule
+Item & Implementation & Fresh evidence\\\midrule\endhead
+a & Newton--Euler derivation; longitudinal/lateral reduction & Inertia-energy invariant and independent model parity\\
+b & Independent MATLAB interpolation and dynamics; nonlinear Simulink model & 100-state derivative parity and short open-loop comparison; Simulink time-domain comparison\\
+c & Aerodynamic, thrust and gravity loads; six named load blocks in a nonlinear superblock & Editable \texttt{F16\_Nonlinear\_Autopilot.slx} and successful simulation\\
+d & Scaled six-variable trim; central finite differences; native linear State-Space block & Trim residual and half-step derivative convergence\\
+e & Fixed LQI gains with actuator-augmented linear plant & \texttt{step\_linear.mat} and linear Simulink test\\
+f & Same gains with nonlinear plant & Step, circle, rectangle, noise, uncertainty and large-command experiments\\
+g & Performance and validity discussion & Metrics tables and plotted raw traces\\
+h & Seeded sampled measurement noise, low-pass filtering, anti-windup and bank limiting & Noise/jitter comparison and simultaneous model-uncertainty test\\
+Submission & LaTeX/PDF report and guide, code/models, PowerPoint and MP4 demos & Deliverables listed in the reproduction section\\\bottomrule
+\end{longtable}
+\subsection{Relationship to the base presentation}
+Bai, Cui and Wang's 33-slide project motivates longitudinal augmentation, altitude/speed loops, lateral LQI and measurement-state estimation. It gives 10,000 m and 300 m/s, with an angle of attack of 2.9915 deg and an elevator of -2.1068 deg. It uses throttle/power notation, whereas Russell's plant accepts thrust in pounds-force. Its printed gains and flying-quality claims cannot be transferred without matching the model, units, trim, actuator and state conventions. Here every gain is redesigned and every result recomputed. The primary design differs by using an actuator-augmented LQI in both planes and explicit course/path guidance.
+The base document provides ideas and examples; the 2026 outline supplies the requirements. The numerical tolerances used below are this project's declared targets. They do not replace course requirements or establish compliance with the military flying-quality criteria mentioned in the base slides. Constant velocity is interpreted as a constant true-airspeed command, with transient speed errors measured and reported. A sharp geometric rectangle is replaced by tangent circular corners so that a fixed-wing aircraft can fly the reference with finite bank and turn rate.
+The path bank requirement is checked before simulation. A mathematical rectangle has discontinuous tangent at its corners, which a finite-speed aircraft cannot follow exactly. The chosen rectangle has circular corner fillets; this interpretation is visible in every plot and metric.
+\section{Conventions and nonlinear rigid-body model}
+\subsection{Frames, states and units}
+Body $x_b$ points forward, $y_b$ right and $z_b$ down. A flat, nonrotating Earth and fixed local navigation frame are assumed; nominal mass and inertia are constant and wind is zero. Navigation uses north $N$, east $E$ and altitude $h$ positive upward. Euler angles use the 3-2-1 sequence: roll $\phi$, pitch $\theta$, yaw $\psi$. The aircraft state and actuator input are
+\begin{align}
+x&=[N,E,h,\phi,\theta,\psi,V_T,\alpha,\beta,p,q,r]^T,\\
+u&=[T,\delta_e,\delta_a,\delta_r]^T.
+\end{align}
+Internal units match the course model: distances ft, speed ft/s, mass slugs, forces lbf and moments lbf-ft. States and body rates use rad and rad/s. Control-surface arguments use degrees. Inertia uses slug-ft$^2$. Reported paths, altitude and speed use SI. Conversion occurs once at configuration and once at reporting:
+\[
+h_{\rm ft}=h_{\rm m}/0.3048,\quad V_{\rm ft/s}=V_{\rm m/s}/0.3048,\quad
+\delta_{\rm deg}=180\delta_{\rm rad}/\pi.
+\]
+Angles of attack and sideslip enter the lookup tables in degrees, even though they remain radians in the state vector. Confusing these conventions produces large errors without necessarily causing a software exception.
+The source constants are $g=32.17$ ft/s$^2$, $m=636.94$ slugs, $S=300$ ft$^2$, $b=30$ ft, $\bar c=11.32$ ft, $x_{cg}=0.30\bar c$, $x_{cg,r}=0.35\bar c$, and
+\[
+J=\begin{bmatrix}9496&0&-982\\0&55814&0\\-982&0&63100\end{bmatrix}.
+\]
+The negative off-diagonal entry in $J$ is essential: the supplied $J_{xz}=982$ is a product-of-inertia convention, not a positive matrix entry. The source sets engine gyroscopic momentum to zero; this model does the same.
+\subsection{Velocity parametrization}
+The body velocities are
+\[
+\bm v_b=[U,V_b,W]^T=V_T[\cos\alpha\cos\beta,\ \sin\beta,\ \sin\alpha\cos\beta]^T.
+\]
+$V_b$ denotes lateral body velocity and is distinct from total speed $V_T$. With $\bm\omega=[p,q,r]^T$, Newton's law in a rotating body frame is
+\begin{equation}\dot{\bm v}_b=\frac{\bm F_b}{m}-\bm\omega\times\bm v_b.\label{eq:trans}\end{equation}
+Thus
+\begin{align}
+\dot U&=rV_b-qW+X/m,\\
+\dot V_b&=pW-rU+Y/m,\\
+\dot W&=qU-pV_b+Z/m.
+\end{align}
+Here $[X,Y,Z]^T$ includes aerodynamic force, thrust and body-frame gravity. The corresponding speed/angle derivatives follow by differentiating the velocity parametrization:
+\begin{align}
+\dot V_T&=(U\dot U+V_b\dot V_b+W\dot W)/V_T,\\
+\dot\alpha&=(U\dot W-W\dot U)/(U^2+W^2),\\
+\dot\beta&=(\dot V_b V_T-V_b\dot V_T)/(V_T^2\cos\beta).
+\end{align}
+These formulas retain geometric nonlinearities. The code rejects low-speed or near-vertical Euler singularities instead of silently returning invalid dynamics.
+\subsection{Rotation and navigation}
+Angular momentum gives
+\begin{equation}J\dot{\bm\omega}=\bm M_b-\bm\omega\times J\bm\omega.\label{eq:rotation}\end{equation}
+The independent implementation solves this matrix equation directly. With no applied moment, $\dd(\bm\omega^TJ\bm\omega/2)/\dd t=0$; the acceptance test checks this identity independently of the course component formulas.
+Let $c_\eta=\cos\eta$, $s_\eta=\sin\eta$. The body-to-NED rotation is
+\[
+R_b^n=\begin{bmatrix}
+c_\theta c_\psi&s_\phi s_\theta c_\psi-c_\phi s_\psi&c_\phi s_\theta c_\psi+s_\phi s_\psi\\
+c_\theta s_\psi&s_\phi s_\theta s_\psi+c_\phi c_\psi&c_\phi s_\theta s_\psi-s_\phi c_\psi\\
+-s_\theta&s_\phi c_\theta&c_\phi c_\theta
+\end{bmatrix}.
+\]
+Navigation obeys $[\dot N,\dot E,-\dot h]^T=R_b^n\bm v_b$. Attitude kinematics are
+\[
+\begin{bmatrix}\dot\phi\\\dot\theta\\\dot\psi\end{bmatrix}
+=\begin{bmatrix}1&s_\phi\tan\theta&c_\phi\tan\theta\\0&c_\phi&-s_\phi\\0&s_\phi/c_\theta&c_\phi/c_\theta\end{bmatrix}\bm\omega.
+\]
+Ground-track course is $\chi=\operatorname{atan2}(\dot E,\dot N)$. It differs from yaw when sideslip or bank is present; guidance and reported course errors use $\chi$, not an approximation $\chi=\psi$.
+\subsection{Plane simplifications}
+For ideal symmetric longitudinal motion set $\phi=\beta=p=r=0$, maintain a fixed heading, and use $x_{lon}=[h,V_T,\alpha,\theta,q]^T$. Then $\dot\theta=q$, $\dot h=V_T\sin(\theta-\alpha)$ and $\dot q=M/J_y$. Body forces reduce to
+\[
+\dot U=-qW-g\sin\theta+(X_a+T)/m,\qquad
+\dot W=qU+g\cos\theta+Z_a/m.
+\]
+For local lateral motion about nearly level flight, hold $h,V_T,\alpha,\theta$ at trim and use $x_{lat}=[\beta,\phi,p,r]^T$. Approximate $\dot\phi=p+r\tan\theta_0$, $\dot\psi=r/\cos\theta_0$, and linearize the lateral force and rolling/yawing moments. These are design reductions, not assumptions imposed on the nonlinear validation plant. The measured high-fidelity tables are slightly asymmetric, so trim sideslip and lateral controls need not vanish. The complete Jacobian retains all cross-coupling; extracting the two design submatrices is an approximation whose adequacy is evaluated with the full nonlinear model.
+\section{F-16 forces, moments and aerodynamic data}
+\subsection{Force assembly and atmosphere}
+\begin{align}
+\bm F_a&=\bar qS[C_X,C_Y,C_Z]^T,\qquad \bm F_T=[T,0,0]^T,\\
+\bm F_g&=mg[-\sin\theta,\cos\theta\sin\phi,\cos\theta\cos\phi]^T,\\
+\bm M_a&=\bar q S[bC_l,\bar c C_m,bC_n]^T,\qquad
+\bm F_b=\bm F_a+\bm F_T+\bm F_g.
+\end{align}
+The exact course atmosphere is retained: $f_T=1-0.703\times10^{-5}h_{ft}$, $\rho=0.002377 f_T^{4.14}$, $T_R=519f_T$ below 35,000 ft and $T_R=390$ above; $\bar q=\rho V_T^2/2$, $p_s=1715\rho T_R$, and $M=V_T/\sqrt{1.4(1716.3)T_R}$. This empirical atmosphere is an educational approximation, not a full standard-atmosphere implementation.
+\subsection{Coefficient equations}
+Use $d_a=\delta_a/21.5$, $d_r=\delta_r/30$, $d_f=1-\delta_{LEF}/25$. Base coefficients and increments depend on tabulated $\alpha_{deg},\beta_{deg}$ and, where applicable, $\delta_e$. The six total coefficients are
+\begin{align}
+C_X={}&C_{X0}+\Delta C_{Xf}d_f+\frac{\bar c q}{2V_T}(C_{Xq}+\Delta C_{Xqf}d_f),\\
+C_Z={}&C_{Z0}+\Delta C_{Zf}d_f+\frac{\bar c q}{2V_T}(C_{Zq}+\Delta C_{Zqf}d_f),\label{eq:cz}\\
+C_m={}&C_{m0}\eta_e+C_Z(x_{cg,r}-x_{cg})+\Delta C_{mf}d_f
++\frac{\bar c q}{2V_T}(C_{mq}+\Delta C_{mqf}d_f)+\Delta C_m,\\
+C_Y={}&C_{Y0}+\Delta C_{Yf}d_f+(\Delta C_{Ya}+\Delta C_{Yaf}d_f)d_a+\Delta C_{Yr30}d_r\nonumber\\
+&+\frac{b}{2V_T}[(C_{Yr}+\Delta C_{Yrf}d_f)r+(C_{Yp}+\Delta C_{Ypf}d_f)p],\\
+C_n={}&C_{n0}+\Delta C_{nf}d_f-C_Y(x_{cg,r}-x_{cg})\bar c/b
++(\Delta C_{na}+\Delta C_{naf}d_f)d_a+\Delta C_{nr30}d_r\nonumber\\
+&+\frac{b}{2V_T}[(C_{nr}+\Delta C_{nrf}d_f)r+(C_{np}+\Delta C_{npf}d_f)p]+\Delta C_{n\beta}\beta_{deg},\\
+C_l={}&C_{l0}+\Delta C_{lf}d_f+(\Delta C_{la}+\Delta C_{laf}d_f)d_a+\Delta C_{lr30}d_r\nonumber\\
+&+\frac{b}{2V_T}[(C_{lr}+\Delta C_{lrf}d_f)r+(C_{lp}+\Delta C_{lpf}d_f)p]+\Delta C_{l\beta}\beta_{deg}.
+\end{align}
+For example $\Delta C_{Xf}=C_{X,LEF}(\alpha,\beta)-C_{X0}(\alpha,\beta,0)$ and $\Delta C_{na}=C_{n,a20}(\alpha,\beta)-C_{n0}(\alpha,\beta,0)$. Combined aileron/LEF increments subtract both the LEF baseline and the corresponding aileron increment. These subtractions matter: directly adding a deflected-control table double-counts the baseline.
+The deep-stall increment is zero in the supplied model and remains zero here. Although several grids extend to high angle of attack, this project validates only the low-angle cruise manoeuvres actually simulated.
+\subsection{Independent interpolation and the correction}
+The supplied C interpolation stores $\alpha$ fastest, then $\beta$, then elevator. MATLAB's column-major \texttt{reshape} matches that ordering. Forty-three lookup functions use cached \texttt{griddedInterpolant} objects with linear interpolation and no extrapolation. Out-of-grid queries stop the simulation. Absolute file paths remove dependence on the working directory for the independent implementation.
+In \texttt{nlplant.c}, the $C_Z$ pitch-rate multiplier uses \texttt{delta\_Cz\_lef} instead of the separately loaded \texttt{delta\_Czq\_lef}. Equation~\ref{eq:cz} uses the rate increment. A legacy switch reproduces the original term exactly for parity testing. The main model uses the corrected term. Because a C compiler is not selected on this host, the existing original MEX binary remains untouched. A transparent wrapper applies the mathematically equivalent correction to its output derivatives:
+\begin{align}
+\Delta C_Z&=\frac{\bar c q}{2V_T}(\Delta C_{Zqf}-\Delta C_{Zf})d_f,\\
+\Delta\dot W&=\bar qS\Delta C_Z/m,\quad
+\Delta\dot V_T=W\Delta\dot W/V_T,\\
+\Delta\dot\alpha&=U\Delta\dot W/(U^2+W^2),\quad
+\Delta\dot\beta=-V_b\Delta\dot V_T/(V_T^2\cos\beta),\\
+\Delta\dot q&=\bar qS\bar c(x_{cg,r}-x_{cg})\Delta C_Z/J_y.
+\end{align}
+The correction is zero at the steady trim where $q=0$; it changes pitch dynamics, not the trim value. The corrected independent MATLAB implementation and corrected MEX wrapper agree over the same perturbed states. Other legacy issues, including low-fidelity rudder handling, are outside the selected high-fidelity path and are not silently fixed.
+\subsection{Leading-edge flap and actuators}
+The LEF schedule used here is the steady part of the original filter:
+\[
+\delta_{LEF}=\sat_{[0,25]}(1.38\alpha_{deg}-9.05\bar q/p_s+1.45).
+\]
+The original dynamic angle-of-attack filter $(2s+7.25)/(s+7.25)$ and its 0.136 s actuator do not appear in this reduced implementation. This is an explicit model change. The model comparison uses the same imposed LEF value in both implementations; it does not establish equivalence to the complete legacy \texttt{F16Block.mdl} with dynamic LEF. Adding LEF states and relinearizing is a concrete extension when faster or high-alpha manoeuvres are required.
+Each of the four controlled actuators obeys
+\[
+\dot a_i=\sat_{[-\dot a_{max,i},\dot a_{max,i}]}
+\big((\sat_{[a_{min,i},a_{max,i}]}(u_{c,i})-a_i)/\tau_i\big),
+\]
+with outward motion blocked at a position boundary. The limits are
+\begin{center}\small\begin{tabular}{lccc}\toprule
+Actuator & $\tau$ (s) & Position bounds & Rate bound\\\midrule
+Thrust & 1.000 & 1000 to 19000 lbf & 10000 lbf/s\\
+Elevator & 0.0495 & -25 to +25 deg & 60 deg/s\\
+Aileron & 0.0495 & -21.5 to +21.5 deg & 80 deg/s\\
+Rudder & 0.0495 & -30 to +30 deg & 120 deg/s\\
+\bottomrule\end{tabular}\end{center}
+The aircraft block uses actual actuator positions, not their commands. Integral feedback also measures these states. Rate limits act inside the differential equations, rather than clipping plots after integration.
+\section{Trim and linearized models}
+\subsection{Steady flight as a moving equilibrium}
+Steady level flight is not a stationary position equilibrium: $\dot N=V_{T0}$ while altitude, attitude, speed, aerodynamic angles and body rates remain constant. Requiring $\dot N=0$ would make a cruising trim impossible. Set $\phi_0=p_0=q_0=r_0=0$, $\theta_0=\alpha_0$, and $\psi_0=-\beta_0$ to align the inertial velocity with north. Optimize $(\alpha_0,\beta_0,\delta_{e0},T_0,\delta_{a0},\delta_{r0})$ so $(\dot V_T,\dot\alpha,\dot\beta,\dot p,\dot q,\dot r)=0$. Scaling separates large thrust units from small angular quantities. Bounded least squares prevents infeasible trim controls; an independent residual assertion checks all stationary derivatives including $\dot h$.
+\begin{center}\small\begin{tabular}{lrl}\toprule
+Quantity & Value & Unit\\\midrule
+Altitude & 10000.0 & m\\
+True airspeed & 200.0 & m/s\\
+Mach & 0.6699 & --\\
+$\alpha_0=\theta_0$ & 4.953505 & deg\\
+$\beta_0$ & -0.406217 & deg\\
+$\psi_0$ & 0.406217 & deg\\
+Thrust & 2108.3373 & lbf\\
+Elevator & -2.157866 & deg\\
+Aileron & 0.123218 & deg\\
+Rudder & -0.848133 & deg\\
+LEF & 5.440791 & deg\\
+\bottomrule\end{tabular}\end{center}The largest stationary trim derivative is 7.11e-15. This is numerical equilibrium within the selected model; it is not a measured aircraft trim.
+
+\subsection{Stability derivatives}
+For $\delta x=x-\bar x(t)$ and $\delta u=u-u_0$, first-order expansion gives
+\[
+\delta\dot x=A\delta x+B\delta u,\qquad A_{ij}=\left.\frac{\partial f_i}{\partial x_j}\right|_0,
+\quad B_{ij}=\left.\frac{\partial f_i}{\partial u_j}\right|_0.
+\]
+Central differences use $A_{:,j}=[f(x_0+h_je_j,u_0)-f(x_0-h_je_j,u_0)]/(2h_j)$ and analogous input differences. Position steps are 1 ft, altitude 0.1 ft, speed 0.01 ft/s, angular/rate steps $10^{-5}$ in their native units, thrust 1 lbf and surfaces $10^{-3}$ deg. A second calculation halves every step. This convergence test checks finite-difference sensitivity without assuming one step size is correct. Symmetric differences at table knots measure a local averaged derivative; the piecewise-linear aerodynamic interpolation is not globally smooth.
+Relative Frobenius differences on step halving are 1.48e-11 for $A$ and 3.07e-13 for $B$. The full $12\times12$ and $12\times4$ matrices are retained in \texttt{design.mat}.
+\subsection{Longitudinal and lateral matrices}
+The longitudinal order is $[\delta h,\delta V_T,\delta\alpha,\delta\theta,\delta q]$, with inputs $[\delta T,\delta\delta_e]$.
+\[A_{lon}=\begin{bmatrix}0 & 0 & -656.151 & 656.151 & 0 \\ 0.000124613 & -0.0100963 & -5.15939 & -32.1692 & -1.05712 \\ 0.00000183 & -0.000150701 & -0.449913 & 0 & 0.966312 \\ 0 & 0 & 0 & 0 & 1 \\ 0.000000372 & 0.000124008 & -1.61637 & 0 & -0.618044\end{bmatrix},\]
+\[B_{lon}=\begin{bmatrix}0 & 0 \\ 0.0015641 & 0.0296984 \\ -0.000000207 & -0.00100361 \\ 0 & 0 \\ 0 & -0.109722\end{bmatrix}.\]
+The lateral order is $[\delta\beta,\delta\phi,\delta p,\delta r]$, with inputs $[\delta\delta_a,\delta\delta_r]$.
+\[A_{lat}=\begin{bmatrix}-0.134975 & 0.0488427 & 0.0866662 & -0.993544 \\ 0 & 0 & 1 & 0.086671 \\ -22.0691 & 0 & -1.56991 & 0.409847 \\ 4.42255 & 0 & -0.0317292 & -0.220479\end{bmatrix}.\]
+\[B_{lat}=\begin{bmatrix}0.000140041 & 0.000382253 \\ 0 & 0 \\ -0.398672 & 0.0749929 \\ -0.0164412 & -0.0373421\end{bmatrix}.\]
+
+These are dimensional derivatives in the stated units: the elevator columns are per degree, not per radian. Entries below $10^{-9}$ in magnitude are displayed as zero; full precision remains in the saved matrices. The altitude kinematic terms are large because speed is in ft/s. A matrix entry cannot be interpreted safely without its row and column unit.
+\section{Autopilot design}
+\subsection{Actuator augmentation and integral action}
+For either plane let $x_p$ be the selected aircraft states, $a_p$ the actuator perturbations and $u_c$ the command perturbations. With $D_\tau=\operatorname{diag}(1/\tau_i)$,
+\[
+\dot\xi=A_f\xi+B_fu_c,\quad\xi=\begin{bmatrix}x_p\\a_p\end{bmatrix},\quad
+A_f=\begin{bmatrix}A_p&B_p\\0&-D_\tau\end{bmatrix},\quad B_f=\begin{bmatrix}0\\D_\tau\end{bmatrix}.
+\]
+Tracked outputs are $[h,V_T]^T$ in the longitudinal plane and $\phi$ in the lateral plane. Define $z=\int(r-C_f\xi)\dd t$, so
+\[
+\begin{bmatrix}\dot\xi\\\dot z\end{bmatrix}=
+\underbrace{\begin{bmatrix}A_f&0\\-C_f&0\end{bmatrix}}_{A_a}
+\begin{bmatrix}\xi\\z\end{bmatrix}+\underbrace{\begin{bmatrix}B_f\\0\end{bmatrix}}_{B_a}u_c+
+\begin{bmatrix}0\\I\end{bmatrix}r.
+\]
+The infinite-horizon cost is $J=\int_0^\infty(\xi_a^TQ\xi_a+u_c^TRu_c)\dd t$. Solve
+\[
+A_a^TP+PA_a-PB_aR^{-1}B_a^TP+Q=0,\qquad K=R^{-1}B_a^TP,
+\]
+and command $u=u_0-K_x\xi-K_iz$. The sign of $z$ is reference minus measurement; changing that convention without changing $K_i$ makes the loop incorrect. Full-state measurement follows the outline. Integral action handles constant tracking errors within available control authority; it cannot guarantee zero error under persistent saturation or infeasible references.
+\subsection{Weights and numerical gains}
+The design uses scaled penalties $Q_{jj}=1/s_j^2$, $R_{ii}=1/u_{scale,i}^2$. Longitudinal scales in state order $[h,V_T,\alpha,\theta,q,T,\delta_e,z_h,z_V]$ are $[400,30,0.05,0.05,0.15,2000,5,1500,150]$ in their corresponding internal units. Lateral scales in order $[\beta,\phi,p,r,\delta_a,\delta_r,z_\phi]$ are $[0.03,0.15,0.3,0.3,8,8,0.5]$. Input scales are $[2000,5]$ longitudinal and $[8,8]$ lateral. These are design tradeoffs, not actuator limits or course-imposed tolerances.
+The longitudinal gain is partitioned as $K_{lon}=[K_{x,lon}\ K_{i,lon}]$:
+\[K_{x,lon}=\begin{bmatrix}8.41311 & 172.995 & -13138.7 & 12572.7 & 79.0641 & 0.595736 & 0.291976 \\ -0.0413823 & 0.0435489 & 52.2001 & -176.009 & -62.0777 & 0.000036866 & 0.633787\end{bmatrix},\]
+\[K_{i,lon}=\begin{bmatrix}-0.45645 & -12.5277 \\ 0.00313192 & -0.0114112\end{bmatrix}.\]
+\[K_{lat}=\begin{bmatrix}64.9065 & -62.5546 & -28.19 & -20.873 & 0.773654 & -0.040519 & 15.9964 \\ 113.672 & 5.45053 & 7.45416 & -93.9281 & -0.040519 & 0.550884 & -0.338371\end{bmatrix}.\]
+The augmented controllability ranks are 9 of 9 and 7 of 7. All continuous design poles have negative real parts. The exact sampled-data calculation, including zero-order-held actuator commands, the full coupled Jacobian, the local course loop and Euler integration of the controller errors, has spectral radius 0.99829653 at 50 Hz. North/east position integrators are excluded from this stability calculation because the controller follows a course rather than regulating fixed position in the step experiment.
+Controllability uses PBH rank tests at every augmented open-loop eigenvalue after state/input scaling. Direct powers of the unscaled longitudinal controllability matrix return numerical rank 8 because of conditioning across feet, radians, thrust and fast actuator poles. The scaled PBH test confirms rank 9; this analysis correction leaves the numerical gains exactly unchanged.
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{../figures/poles.png}\caption{Aircraft and augmented LQI design poles. Pole locations describe local stability, not global nonlinear guarantees.}\label{fig:poles}\end{figure}
+\subsection{Guidance and realizable references}
+The inner controller remains linear and fixed. Nonlinear guidance generates a bank reference:
+\[
+\phi_c=\sat_{\pm35^\circ}\left[\arctan(V_0^2\kappa/g)+
+\arctan\left(\frac{V_0}{g\tau_\chi}\wrap(\chi_d-\chi)\right)\right],\quad\tau_\chi=8\, \mathrm{s}.
+\]
+The first term is coordinated-turn curvature feedforward; the second corrects course error. Wrapped differences use $\operatorname{atan2}(\sin e,\cos e)$. The relation $\dot\chi\approx g\tan\phi/V_T$ motivates the feedforward, but the nonlinear aircraft simulation computes course from its actual velocity.
+The altitude step is +200 m at 5 s. Course steps +10 deg at 30 s while speed remains 200 m/s. The circle starts at the origin heading north, with centre $(N_c,E_c)=(0,R)$ and $R=10$ km. For radial angle $\zeta$ and $e_R=\rho-R$, guidance uses $\chi_d=\zeta+\pi/2+\arctan(4e_R/R)$ and $\kappa=1/R$. A positive radial error steers inward. The rectangle uses an outer side dimension of 30 km, four 10 km straight sections and four 10 km-radius quarter-circle fillets. Analytic nearest-point projection onto the eight segments produces cross-track error $e_\perp$; $\chi_d=\chi_{tangent}-\arctan(e_\perp/(V_0\tau_\chi))$. Straight curvature is zero and corner curvature is $1/R$. Position and tangent are continuous, while curvature changes at joins; the actuator dynamics absorb the resulting bank-command transitions.
+The circle's coordinated-turn demand is 22.19 deg. The 35 deg bank limit implies a minimum steady coordinated radius of 5.83 km. The chosen 10 km radius satisfies this check. One circle lap takes 314.16 s; one rounded-rectangle lap takes 514.16 s. The 360 s and 580 s tests cover more than one lap.
+
+\subsection{Anti-windup and measurement filtering}
+Let $u_{raw}$ be the unconstrained command and $u_{sat}$ its position-limited value. Define $K_i=\operatorname{blkdiag}(K_{i,lon},K_{i,lat})$. Back calculation uses
+\[
+\dot z=(r-y)-0.5K_i^\dagger(u_{sat}-u_{raw}).
+\]
+Because the command contains $-K_i z$, this sign drives the integral contribution towards an available command. The pseudoinverse distributes the two lateral actuator residuals to one bank integrator. This implementation acts on position saturation; it does not explicitly compensate rate saturation. A normalized actuator-residual map and rate-aware conditioning are reasonable extensions for aggressive manoeuvres.
+Noise experiments add independent Gaussian samples at controller ticks, not at arbitrary ODE evaluations. The standard deviations are 2 ft for north/east, 1 ft altitude, 0.05 deg roll/pitch, 0.10 deg yaw/alpha/beta, 0.5 ft/s speed and 0.10 deg/s body rates. Seed 6091 repeats the same noise sequence for the raw and filtered cases. The first-order measurement filter is
+\[
+\hat x_k=\hat x_{k-1}+\lambda(x_{meas,k}-\hat x_{k-1}),\quad
+\lambda=T_s/(0.08+T_s),\quad T_s=0.02\, \mathrm{s}.
+\]
+Euler-angle increments are wrapped before filtering. This is a low-pass filter, not a Kalman observer; it trades measurement-noise suppression for delay. A future LQG or extended-Kalman estimator should include actuator states, sensor covariance and process-model uncertainty, and should be verified on the nonlinear plant rather than asserted to improve performance automatically.
+\section{Implementation and verification method}
+\subsection{MATLAB implementation}
+\texttt{setup\_project} computes trim, the Jacobian and gains. \texttt{f16\_aero} independently assembles table-based forces and moments. \texttt{f16\_rigidbody} evaluates the matrix Newton--Euler equations. \texttt{f16\_rhs} selects either this implementation or the corrected original MEX wrapper. \texttt{f16\_simulate} updates the controller at 50 Hz, holds each command over a sample interval, and integrates the aircraft/actuator states with RK4. Controller integrators use forward Euler. Guidance is reevaluated at controller ticks. Every result saves raw states, actual controls, commanded controls and references.
+\subsection{Simulink models}
+\texttt{F16\_Nonlinear\_Autopilot.slx} exposes aerodynamic interpolation, axial/side/normal forces, roll/pitch/yaw moments, thrust, gravity and Newton--Euler dynamics inside a nonlinear superblock. The six load branches are named signal blocks; the coefficient tables compute their values. Aircraft and actuator Integrator blocks close the loop through a 50 Hz Level-2 MATLAB S-function controller. The functions execute interpreted MATLAB and target simulation; no real-time code-generation readiness is claimed.
+\begin{figure}[htbp]\centering\includegraphics[width=.98\textwidth]{../figures/simulink_force_superblock.png}\caption{The actual delivered nonlinear force/moment superblock. Six explicit load branches join thrust, gravity and the independently derived Newton--Euler dynamics.}\end{figure}
+\texttt{F16\_Linear\_Autopilot.slx} uses a native State-Space block on perturbations. An explicit clock term adds the moving north-position equilibrium. The actual input subtracts $u_0$ and the output adds $x_0$ plus the trim translation. \texttt{F16\_Russell\_Comparison.slx} uses the original course MEX core with the explicit correction wrapper and the same autopilot. The four actual actuator states feed back in every model. Initialization uses portable absolute paths and an existing design file; it does not silently redesign the controller at model opening.
+The authoring host completed the five comparison runs in headless MATLAB mode (\texttt{-nojvm}); ordinary desktop-mode attempts encountered native heap corruption. Short and full headless runs provide the execution evidence. The mode changes the desktop environment, not the model equations or solver.
+\subsection{Comparison and numerical verification}
+The parity test perturbs altitude, attitude, speed, aerodynamic angles, rates and all four controls over 100 seeded states. With the legacy rate term, the independent implementation agrees with the untouched original MEX. With the corrected term, it agrees with the corrected wrapper. A 2 s open-loop perturbed-elevator integration checks cumulative agreement. Finite-difference half steps check derivative convergence. A torque-free rotational-energy identity and rounded-path join/closure checks provide independent invariants. A second RK4 integration with two substeps per controller tick preserves the 50 Hz controller and isolates the plant integration error; changing the controller sample rate would conflate two effects.
+\begin{center}\small\begin{tabular}{lr}\toprule
+Check & Observed result\\\midrule
+Original-plant derivative parity & 2.27e-13\\
+Corrected-plant derivative parity & 2.27e-13\\
+2 s open-loop state difference & 3.59e-16\\
+RK4 refinement altitude difference (m) & 1.34e-06\\
+RK4 refinement speed difference (m/s) & 8.51e-08\\
+RK4 refinement bank difference (deg) & 2.15e-06\\
+\bottomrule\end{tabular}\end{center}\subsection{Executed Simulink comparisons}
+\begin{center}\small\begin{tabular}{lrrr}\toprule
+Simulink model/test & $\max|\Delta h|$ (m) & $\max|\Delta V|$ (m/s) & $\max|\Delta\phi|$ (deg)\\\midrule
+Linear Autopilot & 1.18e-06 & 7.30e-08 & 2.07e-06\\
+Nonlinear Autopilot & 1.34e-06 & 8.51e-08 & 2.15e-06\\
+Russell Comparison & 1.34e-06 & 8.51e-08 & 2.15e-06\\
+Circle Simulink & 1.23e-06 & 5.64e-08 & 1.92e-06\\
+Rectangle Simulink & 1.55e-06 & 7.12e-08 & 1.93e-06\\
+\bottomrule\end{tabular}\end{center}Comparisons align both simulations on the 50 Hz controller grid. Simulink integrates with RK4 at 0.01 s, while the main MATLAB run uses a 0.02 s plant step. Small residual differences therefore include integration and logging alignment. The comparison must pass the tolerances in the verification code before it counts as confirmed evidence.
+\subsection{Direct linear-controller comparison for outline items e and f}
+To isolate the linear inner controller from nonlinear guidance, a separate experiment prescribes +200 m altitude at 5 s and +5 deg bank at 30 s, with constant 200 m/s speed and the outer course/path guidance disabled. The same LQI gains run on linear and nonlinear plants in MATLAB and Simulink. No position command saturates, so the controller feedback law remains the fixed affine LQI law. These direct tests address outline items e and f, while the earlier course/path tests evaluate the complete guidance/autopilot system.
+\begin{center}\small\begin{tabular}{lrrr}\toprule
+Plant & Final altitude error (m) & Final bank error (deg) & Simulink altitude difference (m)\\\midrule
+Linear & 3.08e-04 & 1.75e-07 & 1.18e-06\\
+Nonlinear & 5.48e-04 & 2.06e-07 & 1.35e-06\\
+\bottomrule\end{tabular}\end{center}\section{Results and analysis}
+\subsection{Acceptance criteria and test matrix}
+The outline does not prescribe numerical performance bounds. This project defines demonstrable engineering targets: nominal 200 m-step settling below 60 s, overshoot below 10\%, final altitude error below 1 m, final speed error below 0.1 m/s and final course error below 0.2 deg; circle RMS path error below 100 m and rounded-rectangle RMS below 200 m after the first 30 s; bank below 35.1 deg including numerical tolerance; actuator position/rate constraints; and recovery below 5 m altitude and 1 m/s speed in the selected uncertainty and larger-step tests. These are project acceptance criteria, not certification requirements.
+\begin{center}\small\begin{tabular}{lrrrr}\toprule
+Experiment & Duration (s) & Altitude RMS (m) & Speed RMS (m/s) & Path RMS (m)\\\midrule
+Linear step & 120 & 59.87 & 0.646 & --\\
+Nonlinear step & 120 & 59.91 & 0.651 & --\\
+Circle & 360 & 0.65 & 0.075 & 4.87\\
+Rounded rectangle & 580 & 1.30 & 0.148 & 38.71\\
+Noisy step & 120 & 59.91 & 0.650 & --\\
+Filtered noisy step & 120 & 59.70 & 0.649 & --\\
+Uncertain plant & 120 & 66.96 & 0.788 & --\\
+Large step & 180 & 246.18 & 2.712 & --\\
+\bottomrule\end{tabular}\end{center}Altitude RMS includes commanded step transients; it is not steady-state error. Circle error is radial error and rectangle error is signed cross-track error to the nearest geometric segment. Path metrics exclude the first 30 s; full traces remain available. No path metric is reported for the course-step experiment because it does not define a geometric route.
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{../figures/step_comparison.png}\caption{Same fixed controller on linear and nonlinear plants, plus nonlinear course tracking.}\label{fig:step}\end{figure}The nonlinear altitude step settles in 46.16 s with 2.70\% overshoot. Final altitude and speed errors at 120 s are -3.30e-03 m and -3.15e-04 m/s. Maximum speed deviation during the complete manoeuvre is 1.817 m/s; the controller therefore regulates approximately constant speed rather than imposing an algebraically exact speed constraint. The final course error is -0.0058 deg. Small differences from the linear response reflect the real coupling and aerodynamic/geometric nonlinearities.
+\subsection{Actuator feasibility}
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{../figures/actuators.png}\caption{Actual actuator positions and commands in the nominal nonlinear step test.}\label{fig:actuators}\end{figure}\begin{center}\small\begin{tabular}{lrrrr}\toprule
+Experiment & Elevator max (deg) & Aileron max (deg) & Rudder max (deg) & Saturation (\%)\\\midrule
+Nonlinear step & 2.53 & 0.42 & 0.94 & 0.00\\
+Circle & 2.57 & 0.39 & 0.94 & 0.00\\
+Rounded rectangle & 2.62 & 0.64 & 0.94 & 0.00\\
+Large step & 4.19 & 0.77 & 0.98 & 0.00\\
+\bottomrule\end{tabular}\end{center}Surface values above are maxima of absolute actual deflection; saturation is the fraction of controller samples where any position command reaches a bound. Actual rate maxima are recorded in each metrics file and checked against the model limits. Successful tracking with small surface commands is consistent with low-angle cruise manoeuvres, not evidence of aggressive-flight capability.
+\subsection{Circular and rectangular paths}
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{../figures/circle_tracking.png}\caption{Nonlinear circular-path tracking with 10 km radius at 200 m/s.}\label{fig:circle}\end{figure}\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{../figures/rectangle_tracking.png}\caption{Rounded rectangle with outer side 30 km and 10 km corner radius.}\label{fig:rectangle}\end{figure}After the initial 30 s, the circle has 4.87 m RMS and 18.93 m maximum radial error. The rectangle has 38.71 m RMS and 91.27 m maximum cross-track error. The rectangular corner transitions produce larger errors because curvature changes abruptly, while the circular curvature is constant. Their maximum banks are 30.91 deg and 32.50 deg. Altitude RMS errors are 0.65 m and 1.30 m.
+\subsection{Measurement noise}
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{../figures/noise_comparison.png}\caption{Seeded raw and filtered measurement noise. The lower panel zooms into steady flight to reveal command jitter.}\label{fig:noise}\end{figure}For samples from 60 s onward, the standard deviation of successive elevator command changes drops from 0.3383 deg to 0.0476 deg with the filter. This metric quantifies command jitter; it is not a sensor-error estimate. The same seed supports a controlled comparison. One realization demonstrates the proposed noise treatment but does not estimate worst-case probability or statistical reliability. The filter may change transient response because its delay appears inside feedback.
+\subsection{Nonlinearities and uncertainty}
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{../figures/uncertainty.png}\caption{Simultaneous +10\% mass and -10\% aerodynamic force/moment scaling with unchanged gains and nominal initial trim.}\label{fig:uncertainty}\end{figure}The uncertainty test keeps the nominal controller and initial state, increases mass by 10\%, and scales aerodynamic forces and moments down by 10\%. Inertia remains unchanged, so this is a deliberate parameter stress test rather than a geometrically consistent redesign of an aircraft. Final altitude and speed errors are -0.002 m and -0.000 m/s. The larger-command test uses +1000 m altitude and +30 deg course, with final errors -0.000 m and -0.000 m/s at 180 s. These finite cases demonstrate recovery only for the tested changes; they do not prove robust stability over an entire uncertainty set.
+\section{Conclusions and limitations}
+The project meets the modelling and control requirements for the selected educational F-16 model: independent nonlinear dynamics, force/moment assembly, verified trim, dimensional stability derivatives, fixed LQI autopilots, matched linear/nonlinear tests, nonlinear trajectory guidance, noise treatment and an executed Simulink implementation. The report's performance claims link to raw files and fresh checks. Integral state feedback supports accurate final tracking while actuator and guidance limits preserve realizable commands.
+The most significant model limitations are the quasi-steady LEF assumption, no Mach-dependent aerodynamic correction, an approximate atmosphere, no engine spool/power model beyond a first-order thrust actuator, fixed inertia and mass, no wind/gust field, Euler singularities and validation at one operating point. The 300 m/s base comparison is near Mach 1 and must not be interpreted as validated transonic F-16 physics. The main subsonic operating point avoids that especially problematic interpretation, but even it remains a simulation of the supplied educational data.
+The inner controller is linear; the complete path-following system also includes nonlinear guidance, saturation, rate limiting and optional filtering. Local poles and sampled-data eigenvalues do not establish global stability of those nonlinear combinations. The noise test uses one realization and the uncertainty test one simultaneous parameter perturbation. Hardware feasibility, certification, flying-quality compliance and real-flight performance remain outside this evidence.
+For improvement, add dynamic LEF and engine states, retune or schedule gains over a tested altitude/speed grid, implement rate-aware anti-windup, use a covariance-based state estimator, smooth curvature transitions with clothoids, and test wind disturbances plus multiple noise/parameter seeds. Each improvement requires new trim/linearization or nonlinear validation, not merely a claim that it will work.
+\section{Reproduction, deliverables and contribution declaration}
+\subsection{Files and commands}
+Open the package's \texttt{matlab} folder in MATLAB and run
+\begin{lstlisting}
+addpath(pwd)
+run_project('numerical')   % trim, gains, all MATLAB runs and acceptance checks
+run_project('simulink')    % build .slx models and execute comparisons
+run_project('media')       % regenerate plots and two MP4 demonstrations
+run_project('verify')      % fresh model/step and saved-data consistency checks
+% Or: run_project('all')
+\end{lstlisting}
+Required products are MATLAB, Control System Toolbox, Optimization Toolbox and Simulink; the existing legacy binary is Windows x64. The independent MATLAB backend works without a MEX compiler. For another platform, compile the preserved original C source or select the independent backend and adjust the parity workflow. A selected C compiler was unavailable on the authoring host, so no rebuilt-binary claim is made. Interpreted Level-2 S-functions are for normal simulation mode.
+The report/guide LaTeX sources live in \texttt{report}; generated figures live in \texttt{figures}; raw MAT/CSV/JSON files in \texttt{results}; execution evidence in \texttt{evidence}; the editable PowerPoint deck in \texttt{presentation}; and two 20 s MP4 demonstrations in \texttt{demo}. Compile each document with Tectonic from the \texttt{report} directory, or use a standard LaTeX installation that supports the listed packages. \texttt{tools/write\_report.py} regenerates numerical text from fresh JSON receipts before compilation. TeX source, figures and PDFs travel together in the ZIP package.
+For a shorter check of an extracted package, \texttt{run\_project('verify')} recomputes trim, the Jacobian and gains, repeats the 100-state core comparison, repeats the complete 120 s nominal nonlinear step, and recomputes metrics from all ten saved MATLAB trajectories. It does not repeat the full Simulink runs. The latter are reproduced by \texttt{run\_simulink\_checks(false)} using the delivered models, followed by \texttt{run\_pure\_lqi\_tests}. The verification receipts distinguish fresh simulations from consistency checks on saved data.
+\subsection{Presentation and demonstration}
+The supplied PowerPoint deck targets approximately 20 minutes and includes speaker notes with source references and suggested timing. Show both trajectory MP4s after the tracking results. The videos accelerate simulation time and magnify a generic aircraft marker; they visualize the recorded trajectory, not an aircraft geometry/flight-test reconstruction. Their 3D views use a separate altitude scale to show metre-level variations against kilometre horizontal distances; vertical variation is visually magnified. A live demonstration can open the generated nonlinear Simulink model, select \texttt{c.name='circle'} or \texttt{'rectangle'}, set the stop time to 360 or 580 s and run with the saved design. Preserve the original gains for a fair comparison.
+\subsection{Individual contribution declaration}
+\begin{tabular}{p{.21\textwidth}p{.69\textwidth}}\toprule
+Team member & Contribution to be confirmed by the team\\\midrule
+Pooria Saberi & Not supplied. Add the actual derivation, code, testing, analysis and presentation responsibilities performed.\\
+Laura & Full name, student ID and contribution not supplied. Add the actual work performed.\\\bottomrule
+\end{tabular}
+Student IDs: not provided. These fields are intentionally explicit; the package cannot truthfully invent them. The team must verify institutional requirements for acknowledging software and AI assistance.
+\appendix
+\section{Controller implementation and file map}
+\begin{longtable}{p{.36\textwidth}p{.54\textwidth}}\toprule
+File & Purpose\\\midrule\endhead
+\texttt{f16\_config.m} & Units, flight condition, aircraft constants, actuator limits and experiment parameters\\
+\texttt{f16\_table.m}, \texttt{data/*.dat} & Cached independent aerodynamic interpolation; original table values\\
+\texttt{f16\_aero.m} & Six coefficients and dimensional loads, plus exact legacy compatibility switch\\
+\texttt{f16\_rigidbody.m}, \texttt{f16\_rhs.m} & Nonlinear Newton--Euler plant and corrected MEX alternative\\
+\texttt{f16\_trim.m}, \texttt{f16\_linearize.m} & Bounded trim and central-difference stability derivatives\\
+\texttt{f16\_design.m}, \texttt{f16\_control.m} & Augmented LQI design, fixed feedback and anti-windup\\
+\texttt{f16\_course.m}, \texttt{f16\_reference.m} & Ground course, step/circle/rectangle guidance\\
+\texttt{f16\_rect\_path.m}, \texttt{f16\_rect\_guidance.m} & Geometric reference and nearest-point projection\\
+\texttt{f16\_simulate.m}, \texttt{f16\_actuator.m} & Sampled controller, held commands, RK4 and actuator dynamics\\
+\texttt{sf\_f16\_term.m}, \texttt{sf\_f16\_autopilot.m} & Force/dynamics and sampled-controller Simulink blocks\\
+\texttt{build\_simulink\_models.m} & Editable nonlinear, linear and original-core comparison models\\
+\texttt{verify\_models.m}, \texttt{f16\_validate.m} & Parity, independent invariants and acceptance checks\\
+\texttt{verify\_delivery.m} & Recompute the design, repeat a nominal nonlinear step, and verify saved metrics against raw data\\
+\texttt{run\_experiments.m}, \texttt{run\_simulink\_checks.m} & Reproducible numerical and Simulink evidence\\
+\texttt{f16\_metrics.m}, \texttt{export\_result.m} & Defined performance metrics and raw data exports\\
+\texttt{f16\_plot\_results.m}, \texttt{f16\_demo.m} & Evidence figures and video demonstrations\\\bottomrule
+\end{longtable}
+\section{Recorded continuous design poles}
+\begin{center}\small\begin{tabular}{rr}\toprule
+Longitudinal pole real part (1/s) & Imaginary part (rad/s)\\\midrule
+-0.085285 & 0.075074\\
+-0.085285 & -0.075074\\
+-0.122448 & 0.107894\\
+-0.122448 & -0.107894\\
+-0.291137 & 0.000000\\
+-1.412325 & 0.000000\\
+-2.553035 & 2.131440\\
+-2.553035 & -2.131440\\
+-28.454586 & 0.000000\\
+\bottomrule\end{tabular}\end{center}\begin{center}\small\begin{tabular}{rr}\toprule
+Lateral pole real part (1/s) & Imaginary part (rad/s)\\\midrule
+-0.303546 & 0.000000\\
+-1.553322 & 2.641055\\
+-1.553322 & -2.641055\\
+-2.035122 & 0.000000\\
+-7.636581 & 0.000000\\
+-27.444520 & 0.000000\\
+-28.561345 & 0.000000\\
+\bottomrule\end{tabular}\end{center}\section{Representative executable implementation}
+The following listings are the delivered source files. All additional functions remain in the code folder and should be inspected with these listings when tracing the complete implementation.
+\lstinputlisting[caption={Independent Newton--Euler dynamics}]{../matlab/f16_rigidbody.m}
+\lstinputlisting[caption={Actuator-augmented LQI design}]{../matlab/f16_design.m}
+\lstinputlisting[caption={Fixed feedback and integral anti-windup}]{../matlab/f16_control.m}
+\lstinputlisting[caption={Reference and path guidance}]{../matlab/f16_reference.m}
+\clearpage
+\begin{thebibliography}{9}
+\bibitem{outline} Y. Zhang, \emph{MECH 6091 -- Flight Control Systems: Outline for Final Course Project}, Concordia University, Fall 2026, issued September 4, 2026. Supplied two-page PDF.
+\bibitem{base} J. Bai, Y. Cui and X. Wang, \emph{Mech 6091 -- Flight Control System Course Project}. Supplied 33-slide PDF, date not stated.
+\bibitem{russell} R. S. Russell, \emph{Non-linear F-16 Simulation using Simulink and Matlab}, University of Minnesota, version 1.0, June 22, 2003. Supplied \texttt{F16Manual.pdf}, C/MATLAB source and aerodynamic tables.
+\bibitem{nasa} L. T. Nguyen et al., \emph{Simulator Study of Stall/Post-Stall Characteristics of a Fighter Airplane with Relaxed Longitudinal Static Stability}, NASA TP-1538, December 1979. \url{https://ntrs.nasa.gov/citations/19800005879}. The NASA catalogue confirms the report identity and provenance; the implemented equations and tabular data are those shipped in the course package.
+\bibitem{lqr} MathWorks, \emph{lqr: Linear-Quadratic Regulator design}, official documentation. \url{https://www.mathworks.com/help/control/ref/lti.lqr.html}. Syntax and actual execution checked on R2022b; the online page describes a newer release.
+\bibitem{sfunction} MathWorks, \emph{Write Level-2 MATLAB S-Functions}, official documentation. \url{https://www.mathworks.com/help/simulink/sfg/writing-level-2-matlab-s-functions.html}. Implementation verified on R2022b.
+\end{thebibliography}
+\end{document}

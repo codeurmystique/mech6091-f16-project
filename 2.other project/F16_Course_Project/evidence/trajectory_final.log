@@ -1,0 +1,52 @@
+                           name: 'circle'
+                         linear: 0
+                       duration: 450
+                altitude_rmse_m: 0.8205
+                  speed_rmse_ms: 0.0151
+             max_speed_error_ms: 0.0877
+                   max_bank_deg: 33.1036
+                  max_alpha_deg: 1.8633
+                   max_beta_deg: 0.1353
+         final_altitude_error_m: -8.8708e-12
+           final_speed_error_ms: -2.4256e-13
+                max_surface_deg: [1.3303 0.3489 0.3859]
+          max_surface_rate_degs: [0.0109 2.7519 0.5181]
+                 max_thrust_lbf: 2.5971e+03
+                 min_thrust_lbf: 2.4842e+03
+    command_saturation_fraction: 0
+                    path_rmse_m: 2.6889
+                     path_max_m: 19.2673
+            altitude_settling_s: NaN
+     altitude_overshoot_percent: NaN
+        final_heading_error_deg: NaN
+               heading_rmse_deg: NaN
+
+Run took 23.73 s
+                           name: 'rectangle'
+                         linear: 0
+                       duration: 740
+                altitude_rmse_m: 1.8083
+                  speed_rmse_ms: 0.0357
+             max_speed_error_ms: 0.1124
+                   max_bank_deg: 34.6005
+                  max_alpha_deg: 1.8964
+                   max_beta_deg: 0.1413
+         final_altitude_error_m: -0.2335
+           final_speed_error_ms: 0.0080
+                max_surface_deg: [1.3352 0.3658 0.4256]
+          max_surface_rate_degs: [0.0209 2.7573 0.5190]
+                 max_thrust_lbf: 2.6236e+03
+                 min_thrust_lbf: 2.4784e+03
+    command_saturation_fraction: 0
+                    path_rmse_m: 46.6028
+                     path_max_m: 130.5232
+            altitude_settling_s: NaN
+     altitude_overshoot_percent: NaN
+        final_heading_error_deg: NaN
+               heading_rmse_deg: NaN
+
+Run took 36.76 s
+[Warning: MATLAB has disabled some advanced graphics rendering features by switching to software OpenGL. For more information, click <a href="matlab:opengl('problems')">here</a>.] 
+[Warning: Vectorized content might take a long time to create, or it might contain unexpected results. Set 'ContentType' to 'image' for better performance. <a
+href="matlab:warning('off', 'MATLAB:print:ContentTypeImageSuggested')">Click here</a> to not see this message again.] 
+Seven evidence figures exported as PNG and vector PDF.

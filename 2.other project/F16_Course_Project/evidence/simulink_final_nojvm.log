@@ -1,0 +1,30 @@
+Simulating F16_Linear_Autopilot for 120 s...
+    altitude_max_difference_m: 1.1773e-06
+      speed_max_difference_ms: 7.2972e-08
+      bank_max_difference_deg: 2.0653e-06
+              duration_wall_s: 19.0338
+
+Simulating F16_Nonlinear_Autopilot for 120 s...
+    altitude_max_difference_m: 1.3434e-06
+      speed_max_difference_ms: 8.5104e-08
+      bank_max_difference_deg: 2.1474e-06
+              duration_wall_s: 136.4024
+
+Simulating F16_Russell_Comparison for 120 s...
+    altitude_max_difference_m: 1.3434e-06
+      speed_max_difference_ms: 8.5104e-08
+      bank_max_difference_deg: 2.1474e-06
+              duration_wall_s: 23.7799
+
+Simulating Circle_Simulink for 360 s...
+    altitude_max_difference_m: 1.2315e-06
+      speed_max_difference_ms: 5.6386e-08
+      bank_max_difference_deg: 1.9242e-06
+              duration_wall_s: 73.9146
+
+Simulating Rectangle_Simulink for 580 s...
+    altitude_max_difference_m: 1.5492e-06
+      speed_max_difference_ms: 7.1186e-08
+      bank_max_difference_deg: 1.9293e-06
+              duration_wall_s: 121.5754
+

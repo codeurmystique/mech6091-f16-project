@@ -1,0 +1,46 @@
+Trim diagnostic: exit 3, cost 1.04e-23, residual -3.55e-15 0 -2.21e-12 4.02e-14 -3.21e-12 -1.59e-13 1.4e-14 6.65e-14 
+Trim alpha=1.32013212 deg, elevator=-1.25636507 deg, thrust=2484.2225 lbf; max residual=3.21e-12
+Closed-loop pole real parts: lon max -0.09002, lat max -0.30354
+         0         0 -984.2493  984.2493         0
+    0.0001   -0.0079   20.0870  -32.1699   -0.2582
+    0.0000   -0.0001   -0.7020    0.0000    0.9683
+         0         0         0         0    1.0000
+   -0.0000    0.0000   -0.7771         0   -0.9116
+
+         0         0
+    0.0016    0.1872
+   -0.0000   -0.0016
+         0         0
+         0   -0.2518
+
+   1.0e+03 *
+
+    0.0048    0.1684   -1.9197    1.7224    0.0976    0.0006    0.0003   -0.0003   -0.0130
+   -0.0000    0.0000    0.0269   -0.1665   -0.0502    0.0000    0.0008    0.0000   -0.0000
+
+   97.3321  -60.6335  -25.5768  -18.7690    1.0760   -0.0757   15.7336
+   97.7617   13.3947    6.2176  -65.3990   -0.0757    0.6270   -2.9078
+
+                           name: 'step'
+                         linear: 0
+                       duration: 120
+                altitude_rmse_m: 52.5941
+                  speed_rmse_ms: 0.5368
+             max_speed_error_ms: 1.6248
+                   max_bank_deg: 23.6727
+                  max_alpha_deg: 2.1051
+                   max_beta_deg: 0.1376
+         final_altitude_error_m: -2.0716e-04
+           final_speed_error_ms: -8.9934e-05
+                max_surface_deg: [1.3937 0.4491 0.3742]
+          max_surface_rate_degs: [0.9925 3.7643 0.7087]
+                 max_thrust_lbf: 3.1453e+03
+                 min_thrust_lbf: 2.4109e+03
+    command_saturation_fraction: 0
+                    path_rmse_m: 0
+                     path_max_m: 0
+            altitude_settling_s: 23.1800
+     altitude_overshoot_percent: 1.4034
+        final_heading_error_deg: -0.0041
+               heading_rmse_deg: 2.5507
+

@@ -1,0 +1,24 @@
+Simulink library initialized.
+Building F16_Nonlinear_Autopilot...
+[Warning: The model name 'F16_Nonlinear_Autopilot' is shadowing another name in the MATLAB workspace or path. Type "which -all F16_Nonlinear_Autopilot" at the command line to find
+the other uses of this name. You should change the name of the model to avoid problems.] 
+[> In build_simulink_models (line 9)
+In run_simulink_checks (line 3)] 
+Building F16_Linear_Autopilot...
+[Warning: The model name 'F16_Linear_Autopilot' is shadowing another name in the MATLAB workspace or path. Type "which -all F16_Linear_Autopilot" at the command line to
+find the other uses of this name. You should change the name of the model to avoid problems.] 
+[> In build_simulink_models (line 9)
+In run_simulink_checks (line 3)] 
+Building F16_Russell_Comparison...
+[Warning: The model name 'F16_Russell_Comparison' is shadowing another name in the MATLAB workspace or path. Type "which -all F16_Russell_Comparison" at the command
+line to find the other uses of this name. You should change the name of the model to avoid problems.] 
+[> In build_simulink_models (line 9)
+In run_simulink_checks (line 3)] 
+Three editable Simulink models created.
+Simulating F16_Linear_Autopilot for 120 s...
+    altitude_max_difference_m: 1.1773e-06
+      speed_max_difference_ms: 7.2972e-08
+      bank_max_difference_deg: 2.0653e-06
+              duration_wall_s: 11.5819
+
+Simulating F16_Nonlinear_Autopilot for 120 s...
